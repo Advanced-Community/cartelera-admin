@@ -1,9 +1,11 @@
 import React from 'react';
-import { Sun, Moon, Maximize, Minimize, Download } from 'lucide-react';
+import { Sun, Moon, Maximize, Minimize, Download, Factory } from 'lucide-react';
 
-export default function TopBar({ slides, current, onSelect, theme, toggleTheme, maquina, focusZone, focusedIndex, showFocusVisual }) {
+export default function TopBar({ slides, current, onSelect, theme, toggleTheme, maquina, empresa, focusZone, focusedIndex, showFocusVisual }) {
   const [isFullscreen, setIsFullscreen] = React.useState(false);
   const [deferredPrompt, setDeferredPrompt] = React.useState(null);
+
+  const isMorrocel = String(empresa || '').toLowerCase().includes('morrocel');
 
   React.useEffect(() => {
     const handleBeforeInstallPrompt = (e) => {
@@ -49,12 +51,19 @@ export default function TopBar({ slides, current, onSelect, theme, toggleTheme, 
   return (
     <header className="tv-topbar">
       <div className="tv-topbar__brand">
-        <img src="/logo-curex.png" alt="Curex" className="tv-topbar__logo" />
+        {isMorrocel ? (
+          <div className="tv-topbar__brand-morrocel">
+            <Factory size={20} color="var(--col-brand)" />
+            <span>MORROCEL</span>
+          </div>
+        ) : (
+          <img src="/logo-curex.png" alt="Curex" className="tv-topbar__logo" />
+        )}
       </div>
 
       <div className="tv-topbar__center">
-        <h2 className="tv-topbar__title" title={maquina || 'Planta General'}>
-          {maquina || 'Planta General'}
+        <h2 className="tv-topbar__title" title={maquina || empresa || 'Planta General'}>
+          {maquina || empresa || 'Planta General'}
         </h2>
 
         <nav className="tv-topbar__nav" aria-label="Secciones de la cartelera">

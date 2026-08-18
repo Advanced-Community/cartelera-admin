@@ -10,7 +10,11 @@ import SlideInfo from './slides/SlideInfo';
 import SlideVelocity from './slides/SlideVelocity';
 import SlideWaste from './slides/SlideWaste';
 import SlideProductionInfo from './slides/SlideProductionInfo';
+import SlidePersonalTurno from './slides/SlidePersonalTurno';
 import SlidePendingConfiguration from './slides/SlidePendingConfiguration';
+import SlideMorrocelGeneral from './slides/SlideMorrocelGeneral';
+import SlideMorrocelVelocidad from './slides/SlideMorrocelVelocidad';
+import SlideMorrocelParadas from './slides/SlideMorrocelParadas';
 import TopBar from './TopBar';
 import ConnectionBadge from './ConnectionBadge';
 import Login from './Login';
@@ -59,9 +63,34 @@ const getFocusableElements = () => {
   });
 };
 
-async function fetchDashboard(maquina_id = null) {
+async function fetchDashboard(maquina_id = null, empresa_id = null) {
   const baseUrl = `${API}/api/public`;
-  const mIdQuery = (maquina_id !== null && maquina_id !== undefined) ? `?maquina_id=${maquina_id}` : '';
+  const params = new URLSearchParams();
+  if (maquina_id !== null && maquina_id !== undefined) params.set('maquina_id', maquina_id);
+  if (empresa_id !== null && empresa_id !== undefined) params.set('empresa_id', empresa_id);
+  const qs = params.toString();
+  const mIdQuery = qs ? `?${qs}` : '';
+
+  const isMorrocel = Number(empresa_id) === 1;
+
+  // MORROCEL: información diaria + producción informativa + KPI de producción (Excel)
+  if (isMorrocel) {
+    const [infoRes, prodInfoRes, kpiRes] = await Promise.all([
+      fetch(`${baseUrl}/morrocel/informacion${mIdQuery}`),
+      fetch(`${baseUrl}/morrocel/produccion-informativa${mIdQuery}`),
+      fetch(`${baseUrl}/morrocel/dashboard${mIdQuery}`)
+    ]);
+    const infoJson = await infoRes.json();
+    const prodInfoJson = await prodInfoRes.json();
+    const kpiJson = await kpiRes.json();
+    return {
+      success: true,
+      data: kpiJson.success ? kpiJson.data : {},
+      info: infoJson.success ? infoJson.data : [],
+      produccion_info: prodInfoJson.success ? prodInfoJson.data : [],
+      personal_turno: []
+    };
+  }
 
   const res = await fetch(`${baseUrl}/dashboard${mIdQuery}`);
   const json = await res.json();
@@ -69,18 +98,21 @@ async function fetchDashboard(maquina_id = null) {
   if (!json.success) throw new Error(json.message || 'Error fetching dashboard');
 
   // Fetch info separately
-  const [infoRes, prodInfoRes] = await Promise.all([
-    fetch(`${baseUrl}/informacion`),
-    fetch(`${baseUrl}/produccion-informativa${mIdQuery}`)
+  const [infoRes, prodInfoRes, personalRes] = await Promise.all([
+    fetch(`${baseUrl}/informacion${mIdQuery}`),
+    fetch(`${baseUrl}/produccion-informativa${mIdQuery}`),
+    fetch(`${baseUrl}/personal-turno${mIdQuery}`)
   ]);
 
   const infoJson = await infoRes.json();
   const prodInfoJson = await prodInfoRes.json();
+  const personalJson = await personalRes.json();
 
   return {
     ...json.data,
     info: infoJson.success ? infoJson.data : [],
-    produccion_info: prodInfoJson.success ? prodInfoJson.data : []
+    produccion_info: prodInfoJson.success ? prodInfoJson.data : [],
+    personal_turno: personalJson.success ? personalJson.data : []
   };
 }
 
@@ -112,17 +144,6 @@ export default function Dashboard() {
 
   const toggleTheme = () => setTheme(t => t === 'dark' ? 'light' : 'dark');
 
-  // Sincronizar clase de tema con el elemento body
-  useEffect(() => {
-    if (typeof document !== 'undefined') {
-      if (theme === 'light') {
-        document.body.classList.add('light-theme');
-      } else {
-        document.body.classList.remove('light-theme');
-      }
-    }
-  }, [theme]);
-
   const queryClient = useQueryClient();
   const { lastEvent, tvConfig: socketConfig } = useSocket();
 
@@ -133,22 +154,112 @@ export default function Dashboard() {
     const urlNombre = params.get('maquina_nombre');
 
     if (urlId) {
-      return { maquina_id: Number(urlId), maquina_nombre: urlNombre || `MÁQUINA ${urlId}` };
+      return {
+        maquina_id: Number(urlId),
+        maquina_nombre: urlNombre || `MÁQUINA ${urlId}`,
+        empresa_id: socketConfig?.empresa_id ?? null,
+        empresa_nombre: socketConfig?.empresa_nombre ?? null
+      };
     }
     return socketConfig;
   })();
 
+  const empresa_id = tvConfig?.empresa_id ?? null;
+
+  // TV de MORROCEL (base dedicada): solo producción informativa + información diaria
+  const isMorrocelTv = Number(empresa_id) === 1 ||
+    String(tvConfig?.empresa_nombre || '').toLowerCase().includes('morrocel');
+
+  // Sincronizar clase de tema con el elemento body
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      document.body.classList.toggle('light-theme', theme === 'light');
+      document.body.classList.toggle('theme-morrocel', isMorrocelTv);
+    }
+  }, [theme, isMorrocelTv]);
+
+  const empresaFallback = (() => {
+    if (typeof window === 'undefined') return 'CUREX';
+    const params = new URLSearchParams(window.location.search);
+    return Number(params.get('empresa_id')) === 1 ? 'MORROCEL' : 'CUREX';
+  })();
+
   const { data, isLoading, refetch } = useQuery({
-    queryKey: ['dashboard', tvConfig?.maquina_id],
-    queryFn: () => fetchDashboard(tvConfig?.maquina_id),
+    queryKey: ['dashboard', tvConfig?.maquina_id, empresa_id],
+    queryFn: () => fetchDashboard(tvConfig?.maquina_id, empresa_id),
     refetchInterval: 60_000,
     staleTime: 30_000,
   });
 
   // Generar slides dinámicamente
   const filteredSlides = (() => {
-    // Si la pantalla no tiene una máquina configurada, mostrar únicamente el panel de espera premium
+    // MORROCEL: solo producción informativa + información diaria
+    if (isMorrocelTv) {
+      // Sin máquina vinculada: esperar a que el admin asigne una en el panel de dispositivos
+      if (!tvConfig?.maquina_id) {
+        return [
+          {
+            id: 'pending-config',
+            label: 'VINCULACIÓN REQUERIDA',
+            Component: SlidePendingConfiguration,
+            props: {}
+          }
+        ];
+      }
+
+      return [
+        {
+          id: 'morrocel-general',
+          label: 'VISTA GENERAL',
+          Component: SlideMorrocelGeneral,
+          props: { maquina: tvConfig.maquina_nombre, maquina_id: tvConfig.maquina_id }
+        },
+        {
+          id: 'morrocel-velocidad',
+          label: 'VELOCIDAD UNITARIA',
+          Component: SlideMorrocelVelocidad,
+          props: { maquina: tvConfig.maquina_nombre, maquina_id: tvConfig.maquina_id }
+        },
+        {
+          id: 'morrocel-paradas',
+          label: 'PARADAS vs META',
+          Component: SlideMorrocelParadas,
+          props: { maquina: tvConfig.maquina_nombre, maquina_id: tvConfig.maquina_id }
+        },
+        {
+          id: 'produccion-info',
+          label: 'PRODUCCIÓN INFORMATIVA',
+          Component: SlideProductionInfo,
+          props: { maquina: tvConfig.maquina_nombre, maquina_id: tvConfig.maquina_id, empresaId: 1 }
+        },
+        {
+          id: 'info',
+          label: 'INFORMACIÓN',
+          Component: SlideInfo
+        }
+      ];
+    }
+
+    // Pantalla sin máquina asignada: si la TV pertenece a una empresa sin producción
+    // (ej: MANTENIMIENTO), mostrar comunicados + personal de turno en lugar del panel de espera
     if (!tvConfig?.maquina_id) {
+      if (tvConfig?.empresa_id && Number(tvConfig.empresa_id) !== 2) {
+        return [
+          {
+            id: 'personal-turno',
+            label: 'PERSONAL DE TURNO',
+            Component: SlidePersonalTurno,
+            props: { empresa_id: tvConfig.empresa_id }
+          },
+          {
+            id: 'info',
+            label: 'INFORMACIÓN',
+            Component: SlideInfo,
+            props: { empresa_id: tvConfig.empresa_id }
+          }
+        ];
+      }
+
       return [
         {
           id: 'pending-config',
@@ -173,6 +284,7 @@ export default function Dashboard() {
     base.push({ id: 'velocidad', label: 'VELOCIDAD UNITARIA', Component: SlideVelocity, props: commonProps });
     base.push({ id: 'produccion-info', label: 'PRODUCCIÓN DIARIA', Component: SlideProductionInfo, props: commonProps });
     base.push({ id: 'info', label: 'INFORMACIÓN', Component: SlideInfo });
+    base.push({ id: 'personal-turno', label: 'PERSONAL DE TURNO', Component: SlidePersonalTurno, props: { empresa_id } });
 
     return base;
   })();
@@ -250,7 +362,7 @@ export default function Dashboard() {
   }, [filteredSlides.length, focusZone]);
 
   const currentSlide = filteredSlides[slideIdx];
-  const activeDuration = currentSlide?.id === 'velocidad' || currentSlide?.id === 'velocidad-global' || currentSlide?.id?.startsWith('vel-') ? 15_000 : SLIDE_DURATION;
+  const activeDuration = currentSlide?.id === 'velocidad' || currentSlide?.id === 'velocidad-global' || currentSlide?.id?.startsWith('vel-') || currentSlide?.id === 'morrocel-velocidad' ? 15_000 : SLIDE_DURATION;
   const isTimerPaused = isPaused || (isProductionInteracting && (currentSlide?.id?.startsWith('prod-info') || currentSlide?.id?.startsWith('produccion-info')));
 
   // Rotador inteligente con soporte de pausa y duración dinámica
@@ -441,7 +553,7 @@ export default function Dashboard() {
    } */
 
   return (
-    <div className={`tv-shell${theme === 'light' ? ' light-theme' : ''}`}>
+    <div className="tv-shell">
       <TopBar
         slides={filteredSlides}
         current={slideIdx}
@@ -449,6 +561,7 @@ export default function Dashboard() {
         theme={theme}
         toggleTheme={toggleTheme}
         maquina={tvConfig?.maquina_nombre}
+        empresa={tvConfig?.empresa_nombre}
         focusZone={focusZone}
         focusedIndex={focusedIndex}
         showFocusVisual={showFocusVisual}
@@ -479,17 +592,21 @@ export default function Dashboard() {
                 data={
                   id === 'productos' ? data?.daily :
                     id === 'info' ? data?.info :
+                      id === 'personal-turno' ? data?.personal_turno :
                       id.startsWith('prod-info') || id.startsWith('produccion-info') ? data?.produccion_info :
-                        id === 'general' ? { ...data?.monthly, resumen_excel: data?.resumen_excel, metas_parada: data?.metas_parada } :
-                          data?.monthly
+                        id === 'morrocel-general' || id === 'morrocel-paradas' ? { ...data?.monthly, metas_parada: data?.metas_parada } :
+                          id === 'morrocel-velocidad' ? data?.monthly :
+                            id === 'general' ? { ...data?.monthly, resumen_excel: data?.resumen_excel, metas_parada: data?.metas_parada } :
+                              data?.monthly
                 }
                 velocity={
                   id.startsWith('vel') ? data?.daily?.velocidad?.series :
-                    id === 'general' ? data?.monthly?.velocidad :
-                      null
+                    id === 'morrocel-velocidad' ? data?.daily?.velocidad :
+                      id === 'general' ? data?.monthly?.velocidad :
+                        null
                 }
                 isLoading={isLoading}
-                isMonthly={id === 'general' ? true : !(id === 'productos' || id === 'info' || id.startsWith('vel') || id.startsWith('desp'))}
+                isMonthly={id === 'general' ? true : !(id === 'productos' || id === 'info' || id.startsWith('vel') || id === 'morrocel-velocidad' || id.startsWith('desp'))}
                 isFocused={showFocusVisual && focusZone === 'slide-content'}
                 onExitFocus={(dir) => {
                   if (dir === 'up') {
@@ -512,9 +629,9 @@ export default function Dashboard() {
       {/* Technical Footer Bar */}
       <footer className="tv-footer">
         <div className="tv-footer__meta">
-          <span><span style={{ color: 'var(--col-brand)' }}>●</span> MAQUINA: {tvConfig?.maquina_nombre || 'CUREX-SYS-01'}</span>
+          <span><span style={{ color: 'var(--col-brand)' }}>●</span> EMPRESA: {tvConfig?.empresa_nombre || empresaFallback}</span>
           <span>UID: {localStorage.getItem('tv_uid')?.substring(0, 8)}</span>
-          <span>LOCATION: {tvConfig?.maquina_nombre ? `LINEA ${tvConfig.maquina_nombre}` : 'PLANTA GENERAL'}</span>
+          <span>LOCATION: {tvConfig?.maquina_nombre ? `LINEA ${tvConfig.maquina_nombre}` : (tvConfig?.empresa_nombre || empresaFallback)}</span>
         </div>
         <div className="tv-footer__actions">
           {isPaused && (

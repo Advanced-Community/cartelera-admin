@@ -9,8 +9,31 @@ interface User {
   apellido: string;
   correo: string;
   empresa: string;
+  empresa_id: number;
   departamento: string;
   rol: string;
+}
+
+function decodeTokenPayload(token: string): Record<string, unknown> | null {
+  try {
+    const base64Url = token.split(".")[1];
+    const base64 = base64Url.replace(/-/g, "+").replace(/_/g, "/");
+    const json = decodeURIComponent(
+      atob(base64)
+        .split("")
+        .map((c) => "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2))
+        .join("")
+    );
+    return JSON.parse(json);
+  } catch {
+    return null;
+  }
+}
+
+function normalizeUser(storedToken: string, storedUser: User): User {
+  const payload = decodeTokenPayload(storedToken);
+  const empresaId = storedUser.empresa_id ?? Number(payload?.empresa_id) ?? 2;
+  return { ...storedUser, empresa_id: empresaId };
 }
 
 interface AuthContextType {
@@ -38,7 +61,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (storedToken && storedUser) {
       try {
         setToken(storedToken);
-        setUser(JSON.parse(storedUser));
+        setUser(normalizeUser(storedToken, JSON.parse(storedUser)));
       } catch {
         localStorage.removeItem("curex_token");
         localStorage.removeItem("curex_user");

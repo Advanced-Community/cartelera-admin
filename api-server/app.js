@@ -24,6 +24,11 @@ const velocidadRoutes = require('./routes/velocidad.routes');
 const logsRoutes = require('./routes/logs.routes');
 const informacionRoutes = require('./routes/informacion.routes');
 const produccionInformativaRoutes = require('./routes/produccion_informativa.routes');
+const personalTurnoRoutes = require('./routes/personal_turno.routes');
+const morrocelInformacionRoutes = require('./routes/morrocel_informacion.routes');
+const morrocelProduccionInformativaRoutes = require('./routes/morrocel_produccion_informativa.routes');
+const morrocelCatalogosRoutes = require('./routes/morrocel_catalogos.routes');
+const morrocelTrabajosRoutes = require('./routes/morrocel_trabajos.routes');
 
 const app        = express();
 const httpServer = http.createServer(app);
@@ -81,6 +86,13 @@ app.use('/api/velocidad', velocidadRoutes);
 app.use('/api/logs', logsRoutes);
 app.use('/api/informacion', informacionRoutes);
 app.use('/api/produccion-informativa', produccionInformativaRoutes);
+app.use('/api/personal-turno', personalTurnoRoutes);
+
+// Módulos MORROCEL (base de datos dedicada)
+app.use('/api/morrocel/informacion', morrocelInformacionRoutes);
+app.use('/api/morrocel/produccion-informativa', morrocelProduccionInformativaRoutes);
+app.use('/api/morrocel/catalogos', morrocelCatalogosRoutes);
+app.use('/api/morrocel/trabajos', morrocelTrabajosRoutes);
 
 // Ruta 404
 app.use((req, res) => {
@@ -101,7 +113,7 @@ app.use(errorHandler);
 async function start() {
   console.log('');
   console.log('══════════════════════════════════════════');
-  console.log('  CUREX API SERVER — Industrial Platform  ');
+  console.log('  API SERVER — Industrial Platform         ');
   console.log('══════════════════════════════════════════');
 
   // Verificar conexión a MySQL antes de levantar

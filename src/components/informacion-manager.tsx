@@ -38,7 +38,7 @@ interface Informacion {
 }
 
 export function InformacionManager() {
-  const { canEdit } = useAuth();
+  const { canEdit, user } = useAuth();
   const [informaciones, setInformaciones] = useState<Informacion[]>([]);
   const [loading, setLoading] = useState(true);
   const [isAdding, setIsAdding] = useState(false);
@@ -96,7 +96,7 @@ export function InformacionManager() {
     try {
       const payload = {
         ...formData,
-        empresa_id: 2,
+        empresa_id: user?.empresa_id ?? 2,
         fecha_expiracion: formData.fecha_expiracion || null,
         activo: true
       };

@@ -7,10 +7,11 @@ const { ROLES } = require('../utils/constants');
 
 router.use(verifyToken);
 
-// Obtener todos los registros (default CUREX = 2)
+// Obtener todos los registros de la empresa del usuario
 router.get('/', async (req, res, next) => {
   try {
-    const data = await produccionInformativaRepository.findAll(2);
+    const empresa_id = Number(req.user?.empresa_id) || 2;
+    const data = await produccionInformativaRepository.findAll(empresa_id);
     res.json({ success: true, data });
   } catch (err) {
     next(err);
@@ -30,7 +31,7 @@ router.get('/empresa/:empresa_id', async (req, res, next) => {
 // Obtener el siguiente número de orden disponible (por máquina)
 router.get('/next-orden', async (req, res, next) => {
   try {
-    const empresa_id = Number(req.query.empresa_id) || 2;
+    const empresa_id = Number(req.query.empresa_id) || Number(req.user?.empresa_id) || 2;
     const maquina_id = req.query.maquina_id ? Number(req.query.maquina_id) : null;
     const maxOrden = await produccionInformativaRepository.getMaxOrden(empresa_id, maquina_id);
     res.json({ success: true, data: { nextOrden: maxOrden + 1 } });

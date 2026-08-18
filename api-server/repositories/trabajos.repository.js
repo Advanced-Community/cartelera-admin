@@ -69,20 +69,20 @@ function sqlParams(...args) {
 // ─── Catálogos auxiliares ──────────────────────────────────────────────────
 
 /**
- * Busca un cliente por nombre dentro de CUREX (empresa_id = 2).
+ * Busca un cliente por nombre dentro de una empresa (default CUREX = 2).
  * Si no existe, lo crea. Retorna su id.
  */
-async function getOrCreateCliente(conn, nombre) {
+async function getOrCreateCliente(conn, nombre, empresa_id = 2) {
   const nombreNorm = nombre.trim().toUpperCase();
   const [[found]] = await conn.execute(
-    'SELECT id FROM clientes WHERE UPPER(TRIM(nombre)) = ? AND empresa_id = 2',
-    [nombreNorm]
+    'SELECT id FROM clientes WHERE UPPER(TRIM(nombre)) = ? AND empresa_id = ?',
+    [nombreNorm, empresa_id]
   );
   if (found) return found.id;
 
   const [result] = await conn.execute(
-    'INSERT INTO clientes (empresa_id, nombre) VALUES (2, ?)',
-    [nombre.trim()]
+    'INSERT INTO clientes (empresa_id, nombre) VALUES (?, ?)',
+    [empresa_id, nombre.trim()]
   );
   return result.insertId;
 }

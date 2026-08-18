@@ -38,6 +38,11 @@ export default function LoginPage() {
       }
 
       login(data.data.token, data.data.usuario);
+      const esMorrocel = data.data.usuario.empresa?.toLowerCase().includes("morrocel");
+      if (esMorrocel) {
+        router.push("/admin/morrocel");
+        return;
+      }
       const roleRedirects: Record<string, string> = {
         admin: "/admin",
         editor: "/admin/production",

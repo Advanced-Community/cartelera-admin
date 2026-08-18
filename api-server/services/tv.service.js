@@ -68,6 +68,7 @@ class TvService {
     // Notificar a la TV vía Socket si está conectada
     const { notifyTvUpdate } = require('../socket');
     notifyTvUpdate(tvActualizada.uid, {
+      empresa_id: tvActualizada.empresa_id,
       maquina_id: tvActualizada.maquina_id,
       maquina_nombre: tvActualizada.maquina_nombre
     });

@@ -60,7 +60,7 @@ export default function Login({ onLoginSuccess }) {
         }}
       >
         <div style={{ textAlign: 'center', marginBottom: '30px' }}>
-          <h1 style={{ fontSize: '24px', fontWeight: '700', color: '#f39c12', marginBottom: '8px' }}>CUREX DISPLAY</h1>
+          <h1 style={{ fontSize: '24px', fontWeight: '700', color: '#f39c12', marginBottom: '8px' }}>DISPLAY INDUSTRIAL</h1>
           <p style={{ color: '#8b949e', fontSize: '14px' }}>Inicie sesión para activar la cartelera</p>
         </div>
 

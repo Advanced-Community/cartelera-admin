@@ -12,10 +12,13 @@ import {
   ShieldCheck,
   Megaphone,
   User as UserIcon,
+  Users,
   Clock,
   Terminal,
   Cpu,
-  PieChart
+  PieChart,
+  Factory,
+  FileSpreadsheet
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -28,9 +31,18 @@ const allMenuItems = [
   { name: "Producción General", href: "/admin/production", icon: ClipboardList, roles: ["admin", "editor", "operador"] },
   { name: "Información Diaria", href: "/admin/informations", icon: Megaphone, roles: ["admin", "editor", "visor"] },
   { name: "Producción Informativa", href: "/admin/produccion-informativa", icon: ClipboardList, roles: ["admin", "editor", "visor"] },
+  { name: "Personal de Turno", href: "/admin/personal-turno", icon: Users, roles: ["admin", "editor", "visor"] },
   { name: "Usuarios", href: "/admin/usuarios", icon: ShieldCheck, roles: ["admin"] },
   { name: "Historial", href: "/admin/logs", icon: Activity, roles: ["admin", "visor"] },
   { name: "Ajustes", href: "/admin/settings", icon: Settings, roles: ["admin", "editor", "visor"] },
+];
+
+const morrocelMenuItems = [
+  { name: "Inicio", href: "/admin/morrocel", icon: LayoutDashboard, roles: ["admin", "editor", "operador", "visor"] },
+  { name: "Información Diaria", href: "/admin/morrocel/informacion", icon: Megaphone, roles: ["admin", "editor", "visor"] },
+  { name: "Producción Informativa", href: "/admin/morrocel/produccion-informativa", icon: ClipboardList, roles: ["admin", "editor", "visor"] },
+  { name: "Producción", href: "/admin/morrocel/trabajos", icon: FileSpreadsheet, roles: ["admin", "editor", "operador"] },
+  { name: "TVs", href: "/admin", icon: LayoutDashboard, roles: ["admin"] },
 ];
 
 const roleLabels: Record<string, string> = {
@@ -44,23 +56,28 @@ export function Sidebar() {
   const pathname = usePathname();
   const { user, logout } = useAuth();
 
-  const menuItems = allMenuItems.filter((item) => item.roles.includes(user?.rol ?? ""));
+  const isMorrocel = user?.empresa?.toLowerCase().includes("morrocel");
+  const menuItems = (isMorrocel ? morrocelMenuItems : allMenuItems).filter((item) => item.roles.includes(user?.rol ?? ""));
 
   return (
     <aside className="sidebar-dark-theme w-72 bg-zinc-950 border-r border-white/[0.03] flex flex-col h-screen sticky top-0 z-50 overflow-hidden">
       <div className="absolute inset-0 bg-gradient-to-b from-brand/5 via-transparent to-transparent pointer-events-none opacity-100" />
 
       <div className="p-8 relative">
-        <Link href="/admin/production" className="flex items-center gap-4 group">
+        <Link href={isMorrocel ? "/admin/morrocel" : "/admin/production"} className="flex items-center gap-4 group">
           <div className="relative">
             <div className="w-11 h-11 bg-zinc-900/50 border border-zinc-800 rounded-xl flex items-center justify-center p-2 shadow-[0_0_15px_rgba(249,115,22,0.15)] group-hover:scale-105 transition-all duration-500">
-              <img src="/logo-curex.png" alt="Curex Logo" className="w-full h-full object-contain" style={{ mixBlendMode: 'multiply' }} />
+              {isMorrocel ? (
+                <Factory className="text-brand" size={20} />
+              ) : (
+                <img src="/logo-curex.png" alt="Curex Logo" className="w-full h-full object-contain" style={{ mixBlendMode: 'multiply' }} />
+              )}
             </div>
             <div className="absolute -top-1 -right-1 w-3 h-3 bg-green-500 border-2 border-zinc-950 rounded-full" />
           </div>
           <div>
             <h1 className="text-xl font-black tracking-tighter text-white group-hover:text-brand transition-colors leading-none">
-              CUREX <span className="text-brand">ADMIN</span>
+              {user?.empresa ? user.empresa.toUpperCase() : "CARTELERA"} <span className="text-brand">ADMIN</span>
             </h1>
             <p className="text-[7px] uppercase font-black tracking-[0.4em] text-zinc-500 mt-1.5 flex items-center gap-1.5">
               <Cpu size={8} /> SISTEMA CENTRAL v4.2

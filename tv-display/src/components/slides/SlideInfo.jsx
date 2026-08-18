@@ -168,7 +168,7 @@ const InfoCard = ({ info }) => {
         border: '1px solid var(--col-border)',
         borderLeft: `6px solid ${borderLeftColor}`,
         boxShadow: isHighPriority
-          ? '0 6px 20px rgba(249, 115, 22, 0.22)'
+          ? '0 6px 20px var(--col-glass-shadow)'
           : '0 4px 14px rgba(0, 0, 0, 0.04)',
         display: 'flex',
         alignItems: 'center',

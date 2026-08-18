@@ -47,15 +47,18 @@ class ResumenExcelRepository {
     return rows[0] || null;
   }
 
-  async findByMes(mes) {
-    const [rows] = await pool.execute(
-      `SELECT r.*, m.nombre AS maquina_nombre
-       FROM resumen_excel r
-       JOIN maquinas m ON r.maquina_id = m.id
-       WHERE r.mes = ?
-       ORDER BY m.nombre ASC`,
-      [mes]
-    );
+  async findByMes(mes, empresa_id = null) {
+    let sql = `SELECT r.*, m.nombre AS maquina_nombre
+               FROM resumen_excel r
+               JOIN maquinas m ON r.maquina_id = m.id
+               WHERE r.mes = ?`;
+    const params = [mes];
+    if (empresa_id) {
+      sql += ' AND m.empresa_id = ?';
+      params.push(empresa_id);
+    }
+    sql += ' ORDER BY m.nombre ASC';
+    const [rows] = await pool.execute(sql, params);
     return rows;
   }
 
@@ -76,15 +79,18 @@ class ResumenExcelRepository {
     return rows;
   }
 
-  async findUltimos(meses = 2) {
-    const [rows] = await pool.execute(
-      `SELECT r.*, m.nombre AS maquina_nombre
-       FROM resumen_excel r
-       JOIN maquinas m ON r.maquina_id = m.id
-       ORDER BY r.mes DESC, m.nombre ASC
-       LIMIT ?`,
-      [meses * 5]
-    );
+  async findUltimos(meses = 2, empresa_id = null) {
+    let sql = `SELECT r.*, m.nombre AS maquina_nombre
+               FROM resumen_excel r
+               JOIN maquinas m ON r.maquina_id = m.id`;
+    const params = [];
+    if (empresa_id) {
+      sql += ' WHERE m.empresa_id = ?';
+      params.push(empresa_id);
+    }
+    sql += ' ORDER BY r.mes DESC, m.nombre ASC LIMIT ?';
+    params.push(meses * 5);
+    const [rows] = await pool.execute(sql, params);
     return rows;
   }
 }

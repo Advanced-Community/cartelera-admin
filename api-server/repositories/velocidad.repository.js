@@ -64,13 +64,17 @@ class VelocidadRepository {
     return rows;
   }
 
-  async getResumenHoy(maquina_id = null) {
+  async getResumenHoy(maquina_id = null, empresa_id = null) {
     const today = new Date().toISOString().split('T')[0];
     const baseWhere = 'WHERE t.fecha = ?';
     const params = [today];
     let maquinaWhere = '';
+    if (empresa_id) {
+      maquinaWhere = ' AND t.maquina_id IN (SELECT id FROM maquinas WHERE empresa_id = ?)';
+      params.push(empresa_id);
+    }
     if (maquina_id) {
-      maquinaWhere = ' AND t.maquina_id = ?';
+      maquinaWhere += ' AND t.maquina_id = ?';
       params.push(maquina_id);
     }
     const sql = `
@@ -89,7 +93,7 @@ class VelocidadRepository {
     return resumen;
   }
 
-  async getSeriesHoy(maquina_id = null) {
+  async getSeriesHoy(maquina_id = null, empresa_id = null) {
     const today = new Date().toISOString().split('T')[0];
     let sql = `
       SELECT 
@@ -100,6 +104,10 @@ class VelocidadRepository {
        WHERE fecha = ?
     `;
     const params = [today];
+    if (empresa_id) {
+      sql += ' AND maquina_id IN (SELECT id FROM maquinas WHERE empresa_id = ?)';
+      params.push(empresa_id);
+    }
     if (maquina_id) {
       sql += ' AND maquina_id = ?';
       params.push(maquina_id);
@@ -109,13 +117,17 @@ class VelocidadRepository {
     return rows;
   }
 
-  async getResumenMes(mes, maquina_id = null) {
+  async getResumenMes(mes, maquina_id = null, empresa_id = null) {
     const monthToQuery = mes || new Date().toISOString().slice(0, 7);
     const baseWhere = 'WHERE t.fecha LIKE ?';
     const params = [`${monthToQuery}%`];
     let maquinaWhere = '';
+    if (empresa_id) {
+      maquinaWhere = ' AND t.maquina_id IN (SELECT id FROM maquinas WHERE empresa_id = ?)';
+      params.push(empresa_id);
+    }
     if (maquina_id) {
-      maquinaWhere = ' AND t.maquina_id = ?';
+      maquinaWhere += ' AND t.maquina_id = ?';
       params.push(maquina_id);
     }
     const sql = `
@@ -134,8 +146,14 @@ class VelocidadRepository {
     return resumen;
   }
 
-  async getBreakdownByMachine(fecha = null, mes = null) {
+  async getBreakdownByMachine(fecha = null, mes = null, empresa_id = null) {
     const datePattern = mes ? `${mes}%` : (fecha || new Date().toISOString().split('T')[0]);
+    const params = [datePattern];
+    let empresaWhere = '';
+    if (empresa_id) {
+      empresaWhere = ' AND m.empresa_id = ?';
+      params.push(empresa_id);
+    }
     const sql = `
       SELECT 
         m.id as maquina_id,
@@ -148,12 +166,12 @@ class VelocidadRepository {
         0), 1) as rendimiento_pct
       FROM maquinas m
       JOIN trabajos t ON m.id = t.maquina_id AND t.fecha LIKE ?
-      WHERE m.empresa_id = 2
+      WHERE 1=1${empresaWhere}
       GROUP BY m.id, m.nombre
       ORDER BY rendimiento_pct DESC
     `;
 
-    const [rows] = await pool.execute(sql, [datePattern]);
+    const [rows] = await pool.execute(sql, params);
     return rows;
   }
 }

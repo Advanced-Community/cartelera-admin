@@ -16,15 +16,20 @@ class MetasParadaRepository {
     );
   }
 
-  async findByMes(mes) {
-    const [rows] = await pool.execute(
-      `SELECT mp.*, m.nombre AS motivo_nombre
+  async findByMes(mes, empresa_id = null) {
+    let sql = `
+      SELECT mp.*, m.nombre AS motivo_nombre
        FROM metas_parada mp
        JOIN motivos_parada m ON mp.motivo_id = m.id
        WHERE mp.mes = ?
-       ORDER BY mp.maquina_id ASC, mp.motivo_id ASC`,
-      [mes]
-    );
+    `;
+    const params = [mes];
+    if (empresa_id) {
+      sql += ' AND mp.maquina_id IN (SELECT id FROM maquinas WHERE empresa_id = ?)';
+      params.push(empresa_id);
+    }
+    sql += ' ORDER BY mp.maquina_id ASC, mp.motivo_id ASC';
+    const [rows] = await pool.execute(sql, params);
     return rows;
   }
 

@@ -23,7 +23,7 @@ class DesperdiciosRepository {
     return rows;
   }
 
-  async getSummaryByDate(fecha, maquina_id = null) {
+  async getSummaryByDate(fecha, maquina_id = null, empresa_id = null) {
     const dateToQuery = fecha || new Date().toISOString().split('T')[0];
     let sql = `
       SELECT 
@@ -40,6 +40,10 @@ class DesperdiciosRepository {
       WHERE d.fecha = ?
     `;
     const params = [dateToQuery];
+    if (empresa_id) {
+      sql += ' AND d.maquina_id IN (SELECT id FROM maquinas WHERE empresa_id = ?)';
+      params.push(empresa_id);
+    }
     if (maquina_id) {
       sql += ' AND d.maquina_id = ?';
       params.push(maquina_id);
@@ -48,7 +52,7 @@ class DesperdiciosRepository {
     return row;
   }
 
-  async getSummaryByMonth(mes, maquina_id = null) {
+  async getSummaryByMonth(mes, maquina_id = null, empresa_id = null) {
     const monthToQuery = mes || new Date().toISOString().slice(0, 7);
     let sql = `
       SELECT 
@@ -65,6 +69,10 @@ class DesperdiciosRepository {
       WHERE d.fecha LIKE ?
     `;
     const params = [`${monthToQuery}%`];
+    if (empresa_id) {
+      sql += ' AND d.maquina_id IN (SELECT id FROM maquinas WHERE empresa_id = ?)';
+      params.push(empresa_id);
+    }
     if (maquina_id) {
       sql += ' AND d.maquina_id = ?';
       params.push(maquina_id);
@@ -73,7 +81,18 @@ class DesperdiciosRepository {
     return row;
   }
 
-  async getBreakdownByMachine(fecha = null, mes = null) {
+  async getBreakdownByMachine(fecha = null, mes = null, empresa_id = null) {
+    const params = [];
+    if (mes) {
+      params.push(`${mes}%`);
+    } else {
+      const dateToQuery = fecha || new Date().toISOString().split('T')[0];
+      params.push(dateToQuery);
+    }
+    if (empresa_id) {
+      params.push(empresa_id);
+    }
+
     let sql = `
       SELECT 
         m.id as maquina_id,
@@ -90,15 +109,13 @@ class DesperdiciosRepository {
       LEFT JOIN desperdicios d ON m.id = d.maquina_id
         AND ${mes ? "d.fecha LIKE ?" : "d.fecha = ?"}
       LEFT JOIN trabajos t ON d.trabajo_id = t.id
-      WHERE m.empresa_id = 2
+      WHERE 1=1
     `;
 
-    const params = [];
-    if (mes) {
-      params.push(`${mes}%`);
+    if (empresa_id) {
+      sql += ' AND m.empresa_id = ?';
     } else {
-      const dateToQuery = fecha || new Date().toISOString().split('T')[0];
-      params.push(dateToQuery);
+      sql += ' AND m.empresa_id = 2';
     }
 
     sql += `

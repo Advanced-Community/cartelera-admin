@@ -14,12 +14,20 @@ export const WS_STATUS = {
 
 const SocketContext = createContext(null);
 
+// Empresa de la TV según la URL (?empresa_id=N). Es estable durante la vida de la pantalla.
+const getUrlEmpresaId = () => {
+  if (typeof window === 'undefined') return null;
+  const urlParams = new URLSearchParams(window.location.search);
+  const empresaParam = urlParams.get('empresa_id');
+  return empresaParam ? Number(empresaParam) : null;
+};
+
 export function SocketProvider({ children }) {
   const socketRef = useRef(null);
   const wasDisconnectedRef = useRef(false);
   const [status, setStatus] = useState(WS_STATUS.CONNECTING);
   const [lastEvent, setLastEvent] = useState(null);
-  const [tvConfig, setTvConfig] = useState({ maquina_id: null, maquina_nombre: null });
+  const [tvConfig, setTvConfig] = useState({ empresa_id: null, maquina_id: null, maquina_nombre: null });
 
   // Auto-recarga preventiva si la desconexión se prolonga más de 20 segundos
   useEffect(() => {
@@ -72,9 +80,10 @@ export function SocketProvider({ children }) {
         }
       }
 
-      console.log(`[Socket] Identificando TV: ${tvUid}`);
+      console.log(`[Socket] Identificando TV: ${tvUid}`, getUrlEmpresaId() ? `(empresa_id=${getUrlEmpresaId()})` : '');
       socket.emit('tv:identify', {
         uid: tvUid,
+        empresa_id: getUrlEmpresaId(),
         departamento_id: 2,
         informacion: previewUid ? `VISTA PREVIA - ADMIN` : `TV Display - ${tvUid}`
       });
@@ -94,11 +103,21 @@ export function SocketProvider({ children }) {
 
     socket.on('tv:config', (config) => {
       console.log('[Socket] Nueva configuración recibida:', config);
-      setTvConfig(config);
+      setTvConfig({
+        empresa_id: config?.empresa_id ?? getUrlEmpresaId() ?? null,
+        maquina_id: config?.maquina_id ?? null,
+        maquina_nombre: config?.maquina_nombre ?? null,
+        ...config,
+      });
     });
 
     /* ─ Domain events ─ */
-    const EVENTS = ['production-update', 'parada-update', 'velocidad-update', 'info-update', 'produccion-info-update'];
+    const EVENTS = [
+      'production-update', 'parada-update', 'velocidad-update', 'info-update',
+      'produccion-info-update', 'personal-turno-update',
+      'morrocel-info-update', 'morrocel-produccion-info-update',
+      'morrocel-produccion-data-update'
+    ];
     EVENTS.forEach(evt =>
       socket.on(evt, (data) => setLastEvent({ type: evt, data, ts: Date.now() }))
     );

@@ -7,10 +7,11 @@ const { ROLES } = require('../utils/constants');
 
 router.use(verifyToken);
 
-// Obtener todas las informaciones (default CUREX = 2)
+// Obtener todas las informaciones de la empresa del usuario
 router.get('/', async (req, res, next) => {
   try {
-    const infos = await informacionRepository.findAll(2);
+    const empresa_id = Number(req.user?.empresa_id) || 2;
+    const infos = await informacionRepository.findAll(empresa_id);
     res.json({ success: true, data: infos });
   } catch (err) {
     next(err);

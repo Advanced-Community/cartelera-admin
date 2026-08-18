@@ -40,7 +40,7 @@ const itemVariants = {
   }
 };
 
-const SlideProductionInfo = ({ data, isLoading, maquina, maquina_id, isFocused, onExitFocus }) => {
+const SlideProductionInfo = ({ data, isLoading, maquina, maquina_id, isFocused, onExitFocus, empresaId }) => {
   const [currentPage, setCurrentPage] = useState(0);
   const [activeFocusIdx, setActiveFocusIdx] = useState(0);
   const queryClient = useQueryClient();
@@ -99,11 +99,20 @@ const SlideProductionInfo = ({ data, isLoading, maquina, maquina_id, isFocused, 
     const nextEstado = estados[(currentIndex + 1) % estados.length];
 
     try {
-      const response = await fetch(`${API_BASE_URL}/api/produccion-informativa/${item.id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...item, estado: nextEstado })
-      });
+      const isMorrocel = Number(empresaId) === 1;
+      const headers = { 'Content-Type': 'application/json' };
+      if (isMorrocel) {
+        const token = localStorage.getItem('curex_token');
+        if (token) headers['Authorization'] = `Bearer ${token}`;
+      }
+      const response = await fetch(
+        `${API_BASE_URL}/api/${isMorrocel ? 'morrocel/' : ''}produccion-informativa/${item.id}`,
+        {
+          method: 'PUT',
+          headers,
+          body: JSON.stringify({ ...item, estado: nextEstado })
+        }
+      );
 
       if (response.ok) {
         queryClient.invalidateQueries({ queryKey: ['dashboard'] });
@@ -198,6 +207,7 @@ const SlideProductionInfo = ({ data, isLoading, maquina, maquina_id, isFocused, 
                     index={globalIndex}
                     isFocused={isCardFocused}
                     isFirstActive={item.id === firstActiveId}
+                    showMachineName={!maquina_id}
                     onStatusClick={(e) => handleStatusToggle(item, e)}
                   />
                 );
@@ -235,7 +245,7 @@ const SlideProductionInfo = ({ data, isLoading, maquina, maquina_id, isFocused, 
   );
 };
 
-const TaskCard = ({ item, index, isFocused, isFirstActive, onStatusClick }) => {
+const TaskCard = ({ item, index, isFocused, isFirstActive, showMachineName, onStatusClick }) => {
   const isCompletado = item.estado === 'completado';
 
   const formattedFecha = (() => {
@@ -272,7 +282,7 @@ const TaskCard = ({ item, index, isFocused, isFirstActive, onStatusClick }) => {
         boxShadow: isFocused
           ? '0 8px 24px var(--col-brand-glow)'
           : isFirstActive
-            ? '0 4px 16px rgba(249, 115, 22, 0.12)'
+            ? '0 4px 16px var(--col-glass-shadow)'
             : '0 4px 14px rgba(0, 0, 0, 0.04)',
         display: 'flex',
         alignItems: 'center',
@@ -329,6 +339,27 @@ const TaskCard = ({ item, index, isFocused, isFirstActive, onStatusClick }) => {
 
       {/* Contenido de la Tarea */}
       <div style={{ flex: 1, minWidth: 0 }}>
+        {showMachineName && item.maquina_nombre && (
+          <div
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 5,
+              marginBottom: 4,
+              padding: '2px 8px',
+              borderRadius: 6,
+              background: isCompletado ? 'var(--col-gauge-track)' : 'var(--col-brand-dim)',
+              border: '1px solid var(--col-brand-glow)',
+              color: isCompletado ? 'var(--col-text-muted)' : 'var(--col-brand)',
+              fontSize: '9px',
+              fontWeight: 900,
+              letterSpacing: '0.1em',
+              textTransform: 'uppercase',
+            }}
+          >
+            {item.maquina_nombre}
+          </div>
+        )}
         <h3
           style={{
             fontSize: '18px',

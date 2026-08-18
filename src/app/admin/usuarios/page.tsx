@@ -52,6 +52,7 @@ interface Usuario {
 export default function UsuariosPage() {
   const { token } = useAuth();
   const [usuarios, setUsuarios] = useState<Usuario[]>([]);
+  const [empresas, setEmpresas] = useState<{ id: number; nombre: string }[]>([]);
   const [loading, setLoading] = useState(true);
   const [form, setForm] = useState(INITIAL_FORM);
   const [creating, setCreating] = useState(false);
@@ -76,8 +77,19 @@ export default function UsuariosPage() {
     }
   };
 
+  const fetchEmpresas = async () => {
+    try {
+      const res = await fetch(`${API_BASE_URL}/public/empresas`);
+      const data = await res.json();
+      if (data.success) setEmpresas(data.data);
+    } catch {
+      console.error("Error al cargar empresas");
+    }
+  };
+
   useEffect(() => {
     fetchUsuarios();
+    fetchEmpresas();
   }, []);
 
   const handleCreate = async (e: React.FormEvent) => {
@@ -247,8 +259,9 @@ export default function UsuariosPage() {
                         className="flex h-10 w-full rounded-md border border-input bg-background pl-10 pr-4 py-2 text-xs ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring appearance-none"
                       >
                         <option value="" disabled>Seleccionar...</option>
-                        <option value="MORROCEL C.A">MORROCEL C.A</option>
-                        <option value="CUREX C.A">CUREX C.A</option>
+                        {empresas.map((e) => (
+                          <option key={e.id} value={e.nombre}>{e.nombre}</option>
+                        ))}
                       </select>
                     </div>
                   </div>

@@ -42,10 +42,9 @@ class UsuariosService {
       );
     }
 
-    // ── Validar que la empresa sea válida ──
-    const empresasValidas = ['MORROCEL C.A', 'CUREX C.A'];
-    if (!empresa || !empresasValidas.includes(empresa.trim())) {
-      throw new AppError('La empresa seleccionada no es válida. Solo MORROCEL C.A y CUREX C.A están disponibles.', HTTP_STATUS.BAD_REQUEST);
+    // ── Validar que la empresa sea válida (contra la BD) ──
+    if (!empresa || !(await this.isEmpresaValida(empresa))) {
+      throw new AppError('La empresa seleccionada no es válida.', HTTP_STATUS.BAD_REQUEST);
     }
 
     // ── Validar formato de correo ──
@@ -108,8 +107,7 @@ class UsuariosService {
 
     // Si cambia la empresa, resolver el nuevo ID
     if (userData.empresa) {
-      const empresasValidas = ['MORROCEL C.A', 'CUREX C.A'];
-      if (!empresasValidas.includes(userData.empresa.trim())) {
+      if (!(await this.isEmpresaValida(userData.empresa))) {
         throw new AppError('Empresa no válida.', HTTP_STATUS.BAD_REQUEST);
       }
       userData.empresa_id = await produccionRepository.getEmpresaId(userData.empresa);
@@ -124,6 +122,18 @@ class UsuariosService {
     }
 
     return await usuariosRepository.update(id, userData);
+  }
+
+  /**
+   * Valida que el nombre de una empresa exista en la BD.
+   */
+  async isEmpresaValida(nombre) {
+    try {
+      const id = await produccionRepository.getEmpresaId(nombre);
+      return id != null;
+    } catch (err) {
+      return false;
+    }
   }
 
   /**

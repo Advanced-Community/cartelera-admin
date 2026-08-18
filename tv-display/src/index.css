@@ -38,7 +38,13 @@
   --radius-md: 12px;
   --radius-sm: 8px;
   --shadow-glass: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
-  --col-glass: rgba(249, 115, 22, 0.06);
+  --col-glass-bg: rgba(249, 115, 22, 0.06);
+  --col-glass-border: rgba(250, 104, 0, 0.4);
+  --col-glass-shadow: rgba(249, 115, 22, 0.15);
+  --col-focus-start: rgba(249, 115, 22, 0.3);
+  --col-focus-end: rgba(249, 115, 22, 0.1);
+  --col-focus-shadow: rgba(249, 115, 22, 0.3);
+  --col-brand-shadow: rgba(249, 115, 22, 0.28);
 
   /* TV — tamaños fijos (referencia 1920×1080) */
   --tv-pad: 20px;
@@ -82,7 +88,13 @@
   --col-gauge-needle: #0f172a;
 
   --shadow-glass: 0 8px 32px 0 rgba(0, 0, 0, 0.08);
-  --col-glass: rgba(234, 88, 12, 0.06);
+  --col-glass-bg: rgba(234, 88, 12, 0.06);
+  --col-glass-border: rgba(234, 88, 12, 0.2);
+  --col-glass-shadow: rgba(234, 88, 12, 0.1);
+  --col-focus-start: rgba(234, 88, 12, 0.2);
+  --col-focus-end: rgba(234, 88, 12, 0.05);
+  --col-focus-shadow: rgba(234, 88, 12, 0.3);
+  --col-brand-shadow: rgba(234, 88, 12, 0.2);
 }
 
 /* Light Theme Body Support */
@@ -96,13 +108,42 @@ body.light-theme::after {
   opacity: 0;
 }
 
-.light-theme.tv-shell {
+body.light-theme .tv-shell {
   background: var(--col-bg);
   background-image: none;
 }
 
 .light-theme .stat-number {
   text-shadow: none;
+}
+
+/* Paleta MORROCEL (marrón/cobre claro) — se aplica sobre dark o light-theme */
+body.theme-morrocel {
+  --col-brand: #c4804a;
+  --col-brand-dim: rgba(196, 128, 74, 0.14);
+  --col-brand-glow: rgba(196, 128, 74, 0.4);
+  --col-grid: rgba(196, 128, 74, 0.04);
+  --col-glass-bg: rgba(196, 128, 74, 0.08);
+  --col-glass-border: rgba(196, 128, 74, 0.45);
+  --col-glass-shadow: rgba(196, 128, 74, 0.18);
+  --col-focus-start: rgba(196, 128, 74, 0.35);
+  --col-focus-end: rgba(196, 128, 74, 0.1);
+  --col-focus-shadow: rgba(196, 128, 74, 0.35);
+  --col-brand-shadow: rgba(196, 128, 74, 0.3);
+}
+
+body.theme-morrocel.light-theme {
+  --col-brand: #9a6835;
+  --col-brand-dim: rgba(154, 104, 53, 0.12);
+  --col-brand-glow: rgba(154, 104, 53, 0.25);
+  --col-grid: rgba(154, 104, 53, 0.04);
+  --col-glass-bg: rgba(154, 104, 53, 0.08);
+  --col-glass-border: rgba(154, 104, 53, 0.25);
+  --col-glass-shadow: rgba(154, 104, 53, 0.12);
+  --col-focus-start: rgba(154, 104, 53, 0.22);
+  --col-focus-end: rgba(154, 104, 53, 0.06);
+  --col-focus-shadow: rgba(154, 104, 53, 0.28);
+  --col-brand-shadow: rgba(154, 104, 53, 0.22);
 }
 
 /* Glassmorphic Nav Pill Styles */
@@ -196,9 +237,9 @@ body::after {
 /* Technical Card */
 .glass {
   color: var(--col-text-primary);
-  background: rgba(249, 115, 22, 0.06);
+  background: var(--col-glass-bg);
   backdrop-filter: var(--blur-glass);
-  border: 1px solid rgb(250, 104, 0);
+  border: 1px solid var(--col-glass-border);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-glass);
   position: relative;
@@ -217,8 +258,8 @@ body::after {
 }
 
 .light-theme .glass {
-  background: rgba(234, 88, 12, 0.06);
-  border-color: rgba(234, 88, 12, 0.2);
+  background: var(--col-glass-bg);
+  border-color: var(--col-glass-border);
 }
 
 /* Active focus state for Smart TV navigation */
@@ -226,8 +267,8 @@ body::after {
   outline: none !important;
   transform: scale(1.05) !important;
   border-color: var(--col-brand) !important;
-  box-shadow: 0 0 20px var(--col-brand-glow) !important;
-  background: linear-gradient(135deg, rgba(249, 115, 22, 0.3) 0%, rgba(249, 115, 22, 0.1) 100%) !important;
+  box-shadow: 0 0 20px var(--col-focus-shadow) !important;
+  background: linear-gradient(135deg, var(--col-focus-start) 0%, var(--col-focus-end) 100%) !important;
   color: white !important;
   opacity: 1 !important;
   transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1) !important;
@@ -235,20 +276,20 @@ body::after {
 }
 
 .light-theme .tv-focused {
-  background: linear-gradient(135deg, rgba(234, 88, 12, 0.2) 0%, rgba(234, 88, 12, 0.05) 100%) !important;
+  background: linear-gradient(135deg, var(--col-focus-start) 0%, var(--col-focus-end) 100%) !important;
   border-color: var(--col-brand) !important;
   color: black !important;
-  box-shadow: 0 0 15px rgba(234, 88, 12, 0.3) !important;
+  box-shadow: 0 0 15px var(--col-focus-shadow) !important;
 }
 
 /* Featured Brand Card (Orange highlight for contrast) */
 .glass-brand {
   color: var(--col-on-brand);
-  background: linear-gradient(135deg, rgba(249, 115, 22, 0.25) 0%, rgba(249, 115, 22, 0.08) 100%);
+  background: linear-gradient(135deg, var(--col-brand-glow) 0%, var(--col-glass-bg) 100%);
   backdrop-filter: var(--blur-glass);
-  border: 1px solid rgba(249, 115, 22, 0.45);
+  border: 1px solid var(--col-glass-border);
   border-radius: var(--radius-md);
-  box-shadow: 0 8px 32px 0 rgba(249, 115, 22, 0.15);
+  box-shadow: 0 8px 32px 0 var(--col-glass-shadow);
   position: relative;
   transition: background-color 0.4s ease, border-color 0.4s ease, box-shadow 0.4s ease;
 }
@@ -265,8 +306,8 @@ body::after {
 }
 
 .light-theme .glass-brand {
-  background: linear-gradient(135deg, rgba(234, 88, 12, 0.18) 0%, rgba(234, 88, 12, 0.06) 100%);
-  border-color: rgba(234, 88, 12, 0.35);
+  background: linear-gradient(135deg, var(--col-brand-glow) 0%, var(--col-glass-bg) 100%);
+  border-color: var(--col-glass-border);
 }
 
 /* Alta prioridad (fondo naranja) — texto blanco en tema claro y oscuro */
@@ -472,6 +513,23 @@ body::after {
   object-fit: contain;
 }
 
+/* Marca MORROCEL (reemplaza el logo de CUREX en TVs de esa empresa) */
+.tv-topbar__brand-morrocel {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px;
+  border: 1px solid var(--col-brand-glow);
+  border-radius: 10px;
+  background: var(--col-brand-dim);
+  color: var(--col-text-primary);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  white-space: nowrap;
+}
+
 .tv-topbar__center {
   display: flex;
   flex-direction: column;
@@ -638,7 +696,7 @@ body::after {
 .tv-kpi--primary {
   background: var(--col-brand);
   border: none;
-  box-shadow: 0 6px 20px rgba(249, 115, 22, 0.28);
+  box-shadow: 0 6px 20px var(--col-brand-shadow);
   color: #ffffff;
 }
 
@@ -858,7 +916,7 @@ body::after {
   background: var(--col-brand);
   border-radius: 16px;
   color: #ffffff;
-  box-shadow: 0 6px 24px rgba(249, 115, 22, 0.35);
+  box-shadow: 0 6px 24px var(--col-brand-shadow);
 }
 
 .light-theme .slide-velocity {

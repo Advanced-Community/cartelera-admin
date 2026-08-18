@@ -40,6 +40,7 @@ class AuthService {
       apellido: usuario.apellido,
       correo: usuario.correo,
       empresa: usuario.empresa,
+      empresa_id: usuario.empresa_id,
       departamento: usuario.departamento,
       rol: usuario.rol,
     };

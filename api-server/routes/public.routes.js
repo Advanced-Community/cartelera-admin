@@ -12,6 +12,11 @@ const produccionInformativaRepository = require('../repositories/produccion_info
 const resumenExcelRepository = require('../repositories/resumen_excel.repository');
 const totalesParadasRepository = require('../repositories/totales_paradas.repository');
 const metasParadaRepository = require('../repositories/metas_parada.repository');
+const personalTurnoRepository = require('../repositories/personal_turno.repository');
+const morrocelInformacionRepository = require('../repositories/morrocel_informacion.repository');
+const morrocelProduccionInformativaRepository = require('../repositories/morrocel_produccion_informativa.repository');
+const morrocelTrabajosRepository = require('../repositories/morrocel_trabajos.repository');
+const { morrocelPool } = require('../config/db_morrocel');
 
 const MOTIVOS_PARADA = [
   { id: 1, nombre: 'PREPARACION' },
@@ -35,13 +40,27 @@ const MOTIVOS_PARADA = [
 ];
 
 /**
- * GET /api/public/maquinas
- * Retorna lista de máquinas disponibles.
+ * GET /api/public/empresas
+ * Retorna las empresas registradas (para identificación de TVs).
+ */
+router.get('/empresas', async (req, res, next) => {
+  try {
+    const empresas = await produccionRepository.getAllEmpresas();
+    res.json({ success: true, data: empresas });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * GET /api/public/maquinas?empresa_id=2
+ * Retorna lista de máquinas disponibles para una empresa.
  */
 router.get('/maquinas', async (req, res, next) => {
   try {
     const { pool } = require('../config/db');
-    const [rows] = await pool.execute('SELECT id, nombre FROM maquinas WHERE empresa_id = 2 ORDER BY nombre ASC');
+    const empresa_id = Number(req.query.empresa_id) || 2;
+    const [rows] = await pool.execute('SELECT id, nombre FROM maquinas WHERE empresa_id = ? ORDER BY nombre ASC', [empresa_id]);
     res.json({ success: true, data: rows });
   } catch (error) {
     next(error);
@@ -49,12 +68,13 @@ router.get('/maquinas', async (req, res, next) => {
 });
 
 /**
- * GET /api/public/informacion
+ * GET /api/public/informacion?empresa_id=2
  * Retorna avisos activos para la cartelera.
  */
 router.get('/informacion', async (req, res, next) => {
   try {
-    const infos = await informacionRepository.findAllActive(2); // CUREX default
+    const empresa_id = Number(req.query.empresa_id) || 2;
+    const infos = await informacionRepository.findAllActive(empresa_id);
     res.json({ success: true, data: infos });
   } catch (error) {
     next(error);
@@ -62,18 +82,61 @@ router.get('/informacion', async (req, res, next) => {
 });
 
 /**
- * GET /api/public/produccion-informativa
+ * GET /api/public/produccion-informativa?empresa_id=2&maquina_id=1
  * Retorna tareas de producción para la cartelera.
  */
 router.get('/produccion-informativa', async (req, res, next) => {
   try {
     const { maquina_id } = req.query;
+    const empresa_id = Number(req.query.empresa_id) || 2;
     let data;
     if (maquina_id) {
-      data = await produccionInformativaRepository.findByMaquina(Number(maquina_id), 2);
+      data = await produccionInformativaRepository.findByMaquina(Number(maquina_id), empresa_id);
     } else {
-      data = await produccionInformativaRepository.findAll(2);
+      data = await produccionInformativaRepository.findAll(empresa_id);
     }
+    res.json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * GET /api/public/morrocel/maquinas
+ * Retorna las máquinas de MORROCEL (base dedicada).
+ */
+router.get('/morrocel/maquinas', async (req, res, next) => {
+  try {
+    const [rows] = await morrocelPool.execute('SELECT id, nombre FROM maquinas ORDER BY id ASC');
+    res.json({ success: true, data: rows });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * GET /api/public/morrocel/informacion
+ * Retorna avisos activos de MORROCEL para la cartelera.
+ */
+router.get('/morrocel/informacion', async (req, res, next) => {
+  try {
+    const infos = await morrocelInformacionRepository.findAllActive();
+    res.json({ success: true, data: infos });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * GET /api/public/morrocel/produccion-informativa?maquina_id=1
+ * Retorna tareas de producción de MORROCEL para la cartelera.
+ */
+router.get('/morrocel/produccion-informativa', async (req, res, next) => {
+  try {
+    const { maquina_id } = req.query;
+    const data = maquina_id
+      ? await morrocelProduccionInformativaRepository.findByMaquina(Number(maquina_id))
+      : await morrocelProduccionInformativaRepository.findAll();
     res.json({ success: true, data });
   } catch (error) {
     next(error);
@@ -92,14 +155,14 @@ function getPreviousMonth(monthStr) {
 /**
  * Obtiene datos mensuales agregados para un mes dado
  */
-async function fetchMonthlyData(month, mId) {
+async function fetchMonthlyData(month, mId, empresaId) {
   const [prodMes, paradasMes, velMes, despMes, velBreakdown, despBreakdown] = await Promise.all([
-    produccionRepository.getSummaryByMonth(month, mId),
-    paradasRepository.getSummaryByMonth(month, mId),
-    velocidadRepository.getResumenMes(month, mId),
-    desperdiciosRepository.getSummaryByMonth(month, mId),
-    velocidadRepository.getBreakdownByMachine(null, month),
-    desperdiciosRepository.getBreakdownByMachine(null, month)
+    produccionRepository.getSummaryByMonth(month, mId, empresaId),
+    paradasRepository.getSummaryByMonth(month, mId, empresaId),
+    velocidadRepository.getResumenMes(month, mId, empresaId),
+    desperdiciosRepository.getSummaryByMonth(month, mId, empresaId),
+    velocidadRepository.getBreakdownByMachine(null, month, empresaId),
+    desperdiciosRepository.getBreakdownByMachine(null, month, empresaId)
   ]);
 
   return {
@@ -124,6 +187,118 @@ function isMonthlyDataEmpty(monthlyData) {
 }
 
 /**
+ * Agrega filas de resumen por máquina en un solo objeto de velocidad global
+ * (si hay varias máquinas, promedia velocidades y suma totales).
+ */
+function agregarVelocidad(rows) {
+  const n = rows.length;
+  const acc = rows.reduce(
+    (a, r) => ({
+      real: a.real + Number(r.vel_real_avg || 0),
+      teorica: a.teorica + Number(r.vel_teorica_avg || 0),
+      total_metros: a.total_metros + Number(r.total_metros || 0),
+      total_kg: a.total_kg + Number(r.total_kg || 0),
+      trabajos: a.trabajos + Number(r.trabajos_count || 0),
+    }),
+    { real: 0, teorica: 0, total_metros: 0, total_kg: 0, trabajos: 0 }
+  );
+  return {
+    real: n ? Number((acc.real / n).toFixed(2)) : 0,
+    teorica: n ? Number((acc.teorica / n).toFixed(2)) : 0,
+    total_metros: Number(acc.total_metros.toFixed(2)),
+    total_kg: Number(acc.total_kg.toFixed(2)),
+    trabajos: acc.trabajos,
+  };
+}
+
+/**
+ * GET /api/public/morrocel/dashboard?maquina_id=1
+ * Estadísticas diarias y mensuales de producción MORROCEL
+ * (leídas desde la base `morrocel`, datos importados del Excel).
+ */
+router.get('/morrocel/dashboard', async (req, res, next) => {
+  try {
+    const mId = req.query.maquina_id ? Number(req.query.maquina_id) : null;
+    const explicitMes = req.query.mes;
+    const today = new Date().toISOString().split('T')[0];
+    let currentMonth = explicitMes || today.slice(0, 7);
+
+    const [machines, dailyResumen, dailyParadas, dailyVel, dailyTrabajos,
+      monthlyResumen, monthlyParadas, monthlyVel, metasLam, metasCorte] = await Promise.all([
+      morrocelPool.execute('SELECT id, nombre FROM maquinas ORDER BY id ASC').then(([r]) => r),
+      morrocelTrabajosRepository.getResumenByDate(today, mId),
+      morrocelTrabajosRepository.getParadasByDate(today, mId),
+      morrocelTrabajosRepository.getResumenByDate(today, mId).then((rows) => agregarVelocidad(rows)),
+      morrocelTrabajosRepository.getTrabajosHoy(mId),
+      morrocelTrabajosRepository.getResumenByMonth(currentMonth, mId),
+      morrocelTrabajosRepository.getParadasByMonth(currentMonth, mId),
+      morrocelTrabajosRepository.getResumenByMonth(currentMonth, mId).then((rows) => agregarVelocidad(rows)),
+      morrocelTrabajosRepository.getMetas('LAMINACION'),
+      morrocelTrabajosRepository.getMetas('CORTE'),
+    ]);
+
+    // Fallback automático al mes más reciente con datos si el mes actual está vacío
+    let fbResumen = monthlyResumen;
+    let fbParadas = monthlyParadas;
+    let fbVel = monthlyVel;
+    let fallbackMonth = null;
+    if (monthlyResumen.length === 0 && !explicitMes) {
+      const meses = await morrocelTrabajosRepository.getDistinctMeses();
+      const lastMes = meses.find((m) => m < currentMonth) || meses[0];
+      if (lastMes && lastMes !== currentMonth) {
+        [fbResumen, fbParadas, fbVel] = await Promise.all([
+          morrocelTrabajosRepository.getResumenByMonth(lastMes, mId),
+          morrocelTrabajosRepository.getParadasByMonth(lastMes, mId),
+          morrocelTrabajosRepository.getResumenByMonth(lastMes, mId).then((rows) => agregarVelocidad(rows)),
+        ]);
+        if (fbResumen.length > 0) {
+          fallbackMonth = lastMes;
+          currentMonth = lastMes;
+        }
+      }
+    }
+
+    res.json({
+      success: true,
+      data: {
+        machines,
+        daily: {
+          resumen: dailyResumen,
+          paradas: dailyParadas,
+          velocidad: dailyVel,
+          trabajos: dailyTrabajos,
+        },
+        monthly: {
+          resumen: fbResumen,
+          paradas: fbParadas,
+          velocidad: fbVel,
+          _dataMonth: currentMonth,
+          _fallbackMonth: fallbackMonth,
+        },
+        metas_parada: { LAMINACION: metasLam, CORTE: metasCorte },
+        lastSync: new Date().toISOString(),
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * GET /api/public/personal-turno?empresa_id=3&fecha=2026-08-11
+ * Retorna el personal activo de turno para la cartelera.
+ */
+router.get('/personal-turno', async (req, res, next) => {
+  try {
+    const empresa_id = Number(req.query.empresa_id) || 2;
+    const data = await personalTurnoRepository.findAllActive(empresa_id, req.query.fecha);
+    res.json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
  * GET /api/public/dashboard?maquina_id=2
  * Retorna estadísticas simplificadas para la cartelera sin requerir token.
  * Si el mes actual no tiene datos, usa automáticamente el mes anterior (fallback).
@@ -132,6 +307,7 @@ router.get('/dashboard', async (req, res, next) => {
   try {
     const { maquina_id } = req.query;
     const mId = maquina_id ? Number(maquina_id) : null;
+    const empresa_id = Number(req.query.empresa_id) || 2;
     const today = new Date().toISOString().split('T')[0];
     const currentMonth = today.slice(0, 7);
 
@@ -148,19 +324,19 @@ router.get('/dashboard', async (req, res, next) => {
       velHoyBreakdown,
       despHoyBreakdown
     ] = await Promise.all([
-      pool.execute('SELECT id, nombre FROM maquinas WHERE empresa_id = 2 ORDER BY nombre ASC').then(([r]) => r),
-      produccionRepository.getSummaryByDate(today, mId),
-      paradasRepository.getSummaryByDate(today, mId),
-      velocidadRepository.getResumenHoy(mId),
-      velocidadRepository.getSeriesHoy(mId),
-      desperdiciosRepository.getSummaryByDate(today, mId),
-      produccionRepository.getRecentTrabajos(today, mId),
-      velocidadRepository.getBreakdownByMachine(today),
-      desperdiciosRepository.getBreakdownByMachine(today)
+      pool.execute('SELECT id, nombre FROM maquinas WHERE empresa_id = ? ORDER BY nombre ASC', [empresa_id]).then(([r]) => r),
+      produccionRepository.getSummaryByDate(today, mId, empresa_id),
+      paradasRepository.getSummaryByDate(today, mId, empresa_id),
+      velocidadRepository.getResumenHoy(mId, empresa_id),
+      velocidadRepository.getSeriesHoy(mId, empresa_id),
+      desperdiciosRepository.getSummaryByDate(today, mId, empresa_id),
+      produccionRepository.getRecentTrabajos(today, mId, empresa_id),
+      velocidadRepository.getBreakdownByMachine(today, null, empresa_id),
+      desperdiciosRepository.getBreakdownByMachine(today, null, empresa_id)
     ]);
 
     // Datos mensuales con fallback automático al mes anterior
-    let monthlyData = await fetchMonthlyData(currentMonth, mId);
+    let monthlyData = await fetchMonthlyData(currentMonth, mId, empresa_id);
     let dataMonth = currentMonth;
     let fallbackMonth = null;
 
@@ -168,14 +344,14 @@ router.get('/dashboard', async (req, res, next) => {
       // Verificar si hay datos manuales (resumen_excel) para el mes actual
       const hasCurrentMonthExcel = mId
         ? !!(await resumenExcelRepository.findByMaquinaYMes(mId, currentMonth))
-        : (await resumenExcelRepository.findByMes(currentMonth)).length > 0;
+        : (await resumenExcelRepository.findByMes(currentMonth, empresa_id)).length > 0;
 
       if (hasCurrentMonthExcel) {
         // No hacer fallback: los datos manuales se aplicarán vía override
         console.log(`[Dashboard] Datos manuales detectados para ${currentMonth}, se omite fallback`);
       } else {
         const prevMonth = getPreviousMonth(currentMonth);
-        const prevData = await fetchMonthlyData(prevMonth, mId);
+        const prevData = await fetchMonthlyData(prevMonth, mId, empresa_id);
         
         if (!isMonthlyDataEmpty(prevData)) {
           monthlyData = prevData;
@@ -192,7 +368,7 @@ router.get('/dashboard', async (req, res, next) => {
     if (mId) {
       resumenExcelData = await resumenExcelRepository.findByMaquinaYMes(mId, dataMonth);
     } else {
-      resumenExcelData = await resumenExcelRepository.findByMes(dataMonth);
+      resumenExcelData = await resumenExcelRepository.findByMes(dataMonth, empresa_id);
     }
 
     if (resumenExcelData) {
@@ -283,7 +459,7 @@ router.get('/dashboard', async (req, res, next) => {
         resumen_excel: resumenExcelData,
         metas_parada: mId
           ? await metasParadaRepository.findByMaquinaYMes(mId, dataMonth)
-          : await metasParadaRepository.findByMes(dataMonth),
+          : await metasParadaRepository.findByMes(dataMonth, empresa_id),
         lastSync: new Date().toISOString()
       }
     });
@@ -299,6 +475,7 @@ router.get('/dashboard', async (req, res, next) => {
 router.get('/resumen-excel', async (req, res, next) => {
   try {
     const { maquina_id, mes } = req.query;
+    const empresa_id = Number(req.query.empresa_id) || 2;
     const targetMes = mes || new Date().toISOString().slice(0, 7);
 
     if (maquina_id) {
@@ -310,7 +487,7 @@ router.get('/resumen-excel', async (req, res, next) => {
       return res.json({ success: true, data: data || null });
     }
 
-    const data = await resumenExcelRepository.findUltimos(2);
+    const data = await resumenExcelRepository.findUltimos(2, empresa_id);
     if (data.length > 0) {
       const meses = [...new Set(data.map(r => r.mes))];
       const todasParadas = await totalesParadasRepository.findByMes(meses[0]);

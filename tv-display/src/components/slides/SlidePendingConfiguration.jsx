@@ -81,7 +81,7 @@ export default function SlidePendingConfiguration() {
               width: '110px',
               height: '110px',
               borderRadius: '50%',
-              background: 'linear-gradient(135deg, var(--col-brand) 0%, rgba(249, 115, 22, 0.4) 100%)',
+              background: 'linear-gradient(135deg, var(--col-brand) 0%, var(--col-glass-shadow) 100%)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',

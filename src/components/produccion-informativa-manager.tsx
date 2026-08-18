@@ -45,7 +45,7 @@ interface ProduccionInfoFormData {
 }
 
 export function ProduccionInformativaManager() {
-  const { canEdit } = useAuth();
+  const { canEdit, user } = useAuth();
   const [items, setItems] = useState<ProduccionInfo[]>([]);
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [selectionMode, setSelectionMode] = useState(false);
@@ -114,7 +114,8 @@ export function ProduccionInformativaManager() {
 
   const fetchMaquinas = async () => {
     try {
-      const response = await fetch(`${API_BASE_URL}/public/maquinas`);
+      const empresaId = user?.empresa_id ?? 2;
+      const response = await fetch(`${API_BASE_URL}/public/maquinas?empresa_id=${empresaId}`);
       if (response.ok) {
         const data = await response.json();
         if (data.success) {

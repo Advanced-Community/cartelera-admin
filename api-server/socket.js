@@ -24,7 +24,7 @@ function initSocket(httpServer) {
     // Registro automático de TV
     socket.on('tv:identify', async (data) => {
       try {
-        const { uid, departamento_id, informacion } = data;
+        const { uid, departamento_id, informacion, empresa_id } = data;
         let ip = data.ip || socket.handshake.address;
         
         // Limpiar IP si viene con formato IPv6 ::ffff:
@@ -41,13 +41,14 @@ function initSocket(httpServer) {
           ip_address: ip,
           estado_conexion: 'online',
           departamento_id,
-          informacion
+          informacion,
+          empresa_id: empresa_id ? Number(empresa_id) : null
         });
 
-        // Enviar configuración a la TV (qué máquina debe mostrar)
+        // Enviar configuración a la TV (qué empresa y máquina debe mostrar)
         socket.emit('tv:config', result.config);
 
-        console.log(`  [TV] TV Identificada: ${uid} -> Máquina: ${result.config.maquina_nombre || 'Todas'}`);
+        console.log(`  [TV] TV Identificada: ${uid} -> Empresa: ${result.config.empresa_id || '?'} Máquina: ${result.config.maquina_nombre || 'Todas'}`);
       } catch (error) {
         console.error('  [ERR] Error identificando TV:', error.message);
       }

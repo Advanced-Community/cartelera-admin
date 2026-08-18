@@ -51,7 +51,7 @@ class ParadasRepository {
   /**
    * Obtiene resumen de paradas agregadas para una fecha específica
    */
-  async getSummaryByDate(fecha, maquina_id = null) {
+  async getSummaryByDate(fecha, maquina_id = null, empresa_id = null) {
     const dateToQuery = fecha || new Date().toISOString().split('T')[0];
     let sql = `
       SELECT 
@@ -66,6 +66,10 @@ class ParadasRepository {
       WHERE t.fecha = ?
     `;
     const params = [dateToQuery];
+    if (empresa_id) {
+      sql += ' AND t.maquina_id IN (SELECT id FROM maquinas WHERE empresa_id = ?)';
+      params.push(empresa_id);
+    }
     if (maquina_id) {
       sql += ' AND t.maquina_id = ?';
       params.push(maquina_id);
@@ -78,7 +82,7 @@ class ParadasRepository {
   /**
    * Obtiene resumen acumulado del mes (YYYY-MM)
    */
-  async getSummaryByMonth(mes, maquina_id = null) {
+  async getSummaryByMonth(mes, maquina_id = null, empresa_id = null) {
     const monthToQuery = mes || new Date().toISOString().slice(0, 7); // YYYY-MM
     let sql = `
       SELECT 
@@ -93,6 +97,10 @@ class ParadasRepository {
       WHERE t.fecha LIKE ?
     `;
     const params = [`${monthToQuery}%`];
+    if (empresa_id) {
+      sql += ' AND t.maquina_id IN (SELECT id FROM maquinas WHERE empresa_id = ?)';
+      params.push(empresa_id);
+    }
     if (maquina_id) {
       sql += ' AND t.maquina_id = ?';
       params.push(maquina_id);

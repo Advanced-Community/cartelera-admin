@@ -5,18 +5,16 @@ const { pool } = require('../config/db');
 
 class ProduccionRepository {
   /**
-   * Mapeo estricto de empresas — IDs fijos
+   * Obtiene el ID de una empresa consultando la tabla `empresas`
+   * por nombre. Lanza error si la empresa no existe.
    */
   async getEmpresaId(nombreEmpresa) {
     if (!nombreEmpresa) return null;
-    const nombre = nombreEmpresa.toUpperCase();
-
-    if (nombre.includes('CUREX') || nombre.includes('NOVOFLEX') || nombre.includes('OLYMPIA')) {
-      return 2;
-    }
-    if (nombre.includes('MORROCEL')) {
-      return 1;
-    }
+    const [rows] = await pool.execute(
+      'SELECT id FROM empresas WHERE UPPER(TRIM(nombre)) = ?',
+      [nombreEmpresa.trim().toUpperCase()]
+    );
+    if (rows.length > 0) return rows[0].id;
 
     const AppError = require('../utils/AppError');
     const { HTTP_STATUS } = require('../utils/constants');
@@ -24,6 +22,27 @@ class ProduccionRepository {
       `Identidad '${nombreEmpresa}' no autorizada.`,
       HTTP_STATUS.FORBIDDEN
     );
+  }
+
+  /**
+   * Obtiene una empresa por su ID.
+   */
+  async getEmpresaById(id) {
+    const [rows] = await pool.execute(
+      'SELECT id, nombre, rif, color_hex FROM empresas WHERE id = ?',
+      [id]
+    );
+    return rows[0] || null;
+  }
+
+  /**
+   * Lista todas las empresas activas (para catálogos / selects).
+   */
+  async getAllEmpresas() {
+    const [rows] = await pool.execute(
+      'SELECT id, nombre, rif, color_hex FROM empresas ORDER BY id'
+    );
+    return rows;
   }
 
   /**
@@ -179,7 +198,7 @@ class ProduccionRepository {
   /**
    * Obtiene resumen de producción agregada para una fecha específica
    */
-  async getSummaryByDate(fecha, maquina_id = null) {
+  async getSummaryByDate(fecha, maquina_id = null, empresa_id = null) {
     const dateToQuery = fecha || new Date().toISOString().split('T')[0];
     let sql = `
       SELECT 
@@ -199,6 +218,10 @@ class ProduccionRepository {
       WHERE 1=1
     `;
     const params = [dateToQuery, dateToQuery];
+    if (empresa_id) {
+      sql += ' AND m.empresa_id = ?';
+      params.push(empresa_id);
+    }
     if (maquina_id) {
       sql += ' AND m.id = ?';
       params.push(maquina_id);
@@ -208,7 +231,7 @@ class ProduccionRepository {
     return rows;
   }
 
-  async getSummaryByMonth(mes, maquina_id = null) {
+  async getSummaryByMonth(mes, maquina_id = null, empresa_id = null) {
     const monthToQuery = mes || new Date().toISOString().slice(0, 7); // YYYY-MM
     let sql = `
       SELECT 
@@ -228,6 +251,10 @@ class ProduccionRepository {
       WHERE 1=1
     `;
     const params = [`${monthToQuery}%`, `${monthToQuery}%`];
+    if (empresa_id) {
+      sql += ' AND m.empresa_id = ?';
+      params.push(empresa_id);
+    }
     if (maquina_id) {
       sql += ' AND m.id = ?';
       params.push(maquina_id);
@@ -240,7 +267,7 @@ class ProduccionRepository {
   /**
    * Obtiene la lista de trabajos individuales para una fecha
    */
-  async getRecentTrabajos(fecha, maquina_id = null) {
+  async getRecentTrabajos(fecha, maquina_id = null, empresa_id = null) {
     const dateToQuery = fecha || new Date().toISOString().split('T')[0];
     let sql = `
       SELECT 
@@ -255,6 +282,10 @@ class ProduccionRepository {
       WHERE t.fecha = ?
     `;
     const params = [dateToQuery];
+    if (empresa_id) {
+      sql += ' AND m.empresa_id = ?';
+      params.push(empresa_id);
+    }
     if (maquina_id) {
       sql += ' AND t.maquina_id = ?';
       params.push(maquina_id);
