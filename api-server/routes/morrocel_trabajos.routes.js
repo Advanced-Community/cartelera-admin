@@ -19,6 +19,8 @@ router.get('/meses', morrocelTrabajosController.getMeses);
 router.get('/maquinas', morrocelTrabajosController.getMaquinas);
 router.get('/metas', morrocelTrabajosController.getMetas);
 router.get('/export', morrocelTrabajosController.exportExcel);
+router.get('/totales', morrocelTrabajosController.getTotales);
+router.post('/totales', authorize(ROLES.ADMIN, ROLES.EDITOR), morrocelTrabajosController.saveTotales);
 router.post('/import', authorize(ROLES.ADMIN, ROLES.EDITOR, ROLES.OPERADOR), upload.single('file'), morrocelTrabajosController.importExcel);
 router.get('/:id', morrocelTrabajosController.getById);
 

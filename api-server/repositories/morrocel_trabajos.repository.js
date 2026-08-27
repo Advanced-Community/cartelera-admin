@@ -180,15 +180,22 @@ class MorrocelTrabajosRepository {
          COALESCE(SUM(t.total_paradas_h),0) AS total_paradas_h,
          COALESCE(SUM(t.tiempo_efectivo_h),0) AS tiempo_efectivo_h,
          COALESCE(SUM(t.total_tiempo_h),0) AS total_tiempo_h,
-         COALESCE(AVG(t.velocidad_teorica),0) AS vel_teorica_avg,
-         COALESCE(AVG(t.velocidad_real),0) AS vel_real_avg,
-         COALESCE(SUM(t.desperdicio_kg),0) AS desperdicio_kg,
-         COALESCE(SUM(t.desperdicio_ml),0) AS desperdicio_ml,
+         COALESCE(rm.vel_teorica_avg, AVG(t.velocidad_teorica), 0) AS vel_teorica_avg,
+         COALESCE(rm.vel_real_avg, AVG(t.velocidad_real), 0) AS vel_real_avg,
+         COALESCE(rm.desperdicio_kg, SUM(t.desperdicio_kg), 0) AS desperdicio_kg,
+         COALESCE(rm.desperdicio_ml, SUM(t.desperdicio_ml), 0) AS desperdicio_ml,
+         CASE WHEN COALESCE(SUM(t.kg_producidos),0) > 0
+           THEN ROUND(COALESCE(rm.desperdicio_kg, SUM(t.desperdicio_kg), 0) / SUM(t.kg_producidos) * 100, 2)
+           ELSE 0 END AS pct_kg,
+         CASE WHEN COALESCE(SUM(t.metros_producidos),0) > 0
+           THEN ROUND(COALESCE(rm.desperdicio_ml, SUM(t.desperdicio_ml), 0) / SUM(t.metros_producidos) * 100, 2)
+           ELSE 0 END AS pct_ml,
          COALESCE(AVG(t.efectividad_pct),0) AS efectividad_avg
        FROM trabajos t
        JOIN maquinas m ON t.maquina_id = m.id
+       LEFT JOIN resumen_mensual rm ON rm.maquina_id = t.maquina_id AND rm.mes = DATE_FORMAT(t.fecha, '%Y-%m')
        WHERE ${filtro}
-       GROUP BY t.maquina_id, m.nombre, t.proceso
+       GROUP BY t.maquina_id, m.nombre, t.proceso, rm.vel_teorica_avg, rm.vel_real_avg, rm.desperdicio_kg, rm.desperdicio_ml
        ORDER BY t.maquina_id ASC`,
       params
     );

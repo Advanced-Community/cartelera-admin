@@ -88,6 +88,34 @@ class MorrocelTrabajosController {
     }
   }
 
+  async saveTotales(req, res, next) {
+    try {
+      const data = req.body;
+      if (!data.maquina_id || !data.mes) {
+        return res.status(400).json({ success: false, error: { message: 'maquina_id y mes son requeridos.' } });
+      }
+      const result = await morrocelExcelService.saveTotales(data);
+      res.json({ success: true, data: result });
+      try { getIO().emit('morrocel-totales-update', { maquina_id: data.maquina_id, mes: data.mes }); } catch (_) {}
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async getTotales(req, res, next) {
+    try {
+      const { mes } = req.query;
+      if (!mes) return res.status(400).json({ success: false, error: { message: 'mes requerido.' } });
+      const [paradas, resumen] = await Promise.all([
+        morrocelExcelService.getTotales(mes),
+        morrocelExcelService.getResumenManual(mes),
+      ]);
+      res.json({ success: true, data: { paradas, resumen } });
+    } catch (error) {
+      next(error);
+    }
+  }
+
   async exportExcel(req, res, next) {
     try {
       const { mes, maquina_id, fecha_inicio, fecha_fin } = req.query;

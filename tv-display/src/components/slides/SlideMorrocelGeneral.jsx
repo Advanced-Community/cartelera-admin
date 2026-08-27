@@ -4,7 +4,69 @@ import { motion, AnimatePresence } from 'framer-motion';
 const fmt = (n, d = 0) =>
   Number(n ?? 0).toLocaleString('es-ES', { minimumFractionDigits: d, maximumFractionDigits: d });
 
-function Kpi({ variant, label, value, unit }) {
+function buildMetas(metasParada, maquinaId) {
+  if (!metasParada) return {};
+  const map = {};
+  const addSet = (set) => { if (set) set.forEach((m) => { map[m.motivo] = Number(m.meta_horas); }); };
+  if (maquinaId) {
+    const proceso = Number(maquinaId) <= 2 ? 'LAMINACION' : 'CORTE';
+    addSet(metasParada[proceso]);
+  } else {
+    addSet(metasParada.LAMINACION);
+    addSet(metasParada.CORTE);
+  }
+  return map;
+}
+
+function DesperdicioCard({ label, pct, limit, rawValue, unit }) {
+  const pctNum = Number(pct);
+  const isOverLimit = pctNum > limit;
+  const barPct = Math.min(pctNum, 100);
+  const barColor = isOverLimit ? '#ef4444' : '#22c55e';
+
+  return (
+    <motion.div
+      animate={isOverLimit ? { borderColor: ['rgba(239,68,68,0.5)', 'rgba(239,68,68,0.8)', 'rgba(239,68,68,0.5)'] } : {}}
+      transition={isOverLimit ? { duration: 2, repeat: Infinity, ease: 'easeInOut' } : {}}
+      className="tv-kpi tv-kpi--neutral"
+      style={{
+        display: 'flex', flexDirection: 'column', gap: 4, padding: '10px 14px',
+        background: 'transparent', border: `1px solid ${isOverLimit ? 'rgba(239,68,68,0.5)' : 'var(--col-border)'}`,
+      }}
+    >
+      <p style={{ fontSize: '12px', fontWeight: 800, letterSpacing: '0.08em', color: 'var(--col-text-muted)', margin: 0 }}>
+        {label}
+        <span style={{ fontSize: '9px', fontWeight: 600, marginLeft: 6, opacity: 0.5, color: 'var(--col-text-muted)' }}>
+          (límite {limit}%)
+        </span>
+      </p>
+
+      <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
+        <p className="stat-number" style={{ fontSize: '34px', fontWeight: 900, color: 'var(--col-text-primary)', lineHeight: 1.1, margin: 0 }}>
+          {pctNum.toFixed(2)}%
+        </p>
+        <span style={{ fontSize: '14px', fontWeight: 700, color: 'var(--col-text-muted)', fontFamily: 'var(--font-mono)' }}>
+          {rawValue} {unit}
+        </span>
+      </div>
+
+      <div style={{ width: '100%', height: 6, borderRadius: 3, background: 'var(--col-gauge-track)', overflow: 'hidden' }}>
+        <motion.div
+          initial={{ width: 0 }}
+          animate={{ width: `${barPct}%` }}
+          transition={{ duration: 0.8, ease: 'easeOut' }}
+          style={{ height: '100%', borderRadius: 3, background: barColor, boxShadow: isOverLimit ? `0 0 8px ${barColor}` : 'none' }}
+        />
+      </div>
+
+      <span style={{ fontSize: '10px', fontWeight: 700, color: barColor }}>
+        {isOverLimit ? `▲ Excede ${limit}%` : '✓ OK'}
+      </span>
+    </motion.div>
+  );
+}
+
+function TechKpi({ variant, label, value, unit, subtext }) {
   return (
     <div className={`tv-kpi tv-kpi--${variant}`} style={{ display: 'flex', flexDirection: 'column' }}>
       <p className="tv-kpi__label">{label}</p>
@@ -12,61 +74,49 @@ function Kpi({ variant, label, value, unit }) {
         <p className="stat-number tv-kpi__value">{value}</p>
         <span className="tv-kpi__unit">{unit}</span>
       </div>
+      {subtext && (
+        <div style={{ fontSize: '16px', fontWeight: 900, opacity: 0.85, marginTop: '8px', fontFamily: 'var(--font-mono)', letterSpacing: '0.05em' }}>
+          {subtext}
+        </div>
+      )}
     </div>
   );
-}
-
-function buildMetas(metasParada, maquinaId) {
-  if (!metasParada) return null;
-  const proceso = maquinaId && Number(maquinaId) <= 2 ? 'LAMINACION' : 'CORTE';
-  if (maquinaId) {
-    const set = metasParada[proceso];
-    if (!set || set.length === 0) return null;
-    const map = {};
-    set.forEach((m) => { map[m.motivo] = Number(m.meta_horas); });
-    return map;
-  }
-  const map = {};
-  ['LAMINACION', 'CORTE'].forEach((p) => {
-    (metasParada[p] || []).forEach((m) => { map[m.motivo] = Number(m.meta_horas); });
-  });
-  return Object.keys(map).length ? map : null;
 }
 
 export default function SlideMorrocelGeneral({ data, isLoading, maquina, maquina_id }) {
   const resumenRows = data?.resumen ?? [];
   const paradas = data?.paradas ?? [];
-  const velocidad = data?.velocidad ?? {};
   const metas = buildMetas(data?.metas_parada, maquina_id);
+
+  const fallbackMonth = data?._fallbackMonth;
+  const dataMonth = data?._dataMonth;
 
   const resumen = maquina_id
     ? resumenRows.find((r) => Number(r.maquina_id) === Number(maquina_id)) || null
     : null;
 
-  const totalMetros = resumen ? resumen.total_metros : resumenRows.reduce((a, r) => a + Number(r.total_metros ?? 0), 0);
-  const totalKg = resumen ? resumen.total_kg : resumenRows.reduce((a, r) => a + Number(r.total_kg ?? 0), 0);
-  const totalParadasH = resumen ? resumen.total_paradas_h : resumenRows.reduce((a, r) => a + Number(r.total_paradas_h ?? 0), 0);
-  const trabajos = resumen ? resumen.trabajos_count : resumenRows.reduce((a, r) => a + Number(r.trabajos_count ?? 0), 0);
-  const efectividad = resumen
-    ? Number(resumen.efectividad_avg ?? 0)
-    : resumenRows.length
-      ? resumenRows.reduce((a, r) => a + Number(r.efectividad_avg ?? 0), 0) / resumenRows.length
-      : 0;
+  const totalMetros = resumen ? Number(resumen.total_metros ?? 0) : resumenRows.reduce((a, r) => a + Number(r.total_metros ?? 0), 0);
 
-  const velReal = Number(velocidad.real ?? 0);
-  const velTeorica = Number(velocidad.teorica ?? 0);
+  // Desperdicio
+  const desperdicio = resumen || {};
+  const totalDespMl = resumen ? Number(desperdicio.desperdicio_ml ?? 0) : resumenRows.reduce((a, r) => a + Number(r.desperdicio_ml ?? 0), 0);
+  const totalDespKg = resumen ? Number(desperdicio.desperdicio_kg ?? 0) : resumenRows.reduce((a, r) => a + Number(r.desperdicio_kg ?? 0), 0);
+  const totalKg = resumen ? Number(resumen.total_kg ?? 0) : resumenRows.reduce((a, r) => a + Number(r.total_kg ?? 0), 0);
+  const pctMl = resumen ? Number(desperdicio.pct_ml ?? 0) : (totalMetros > 0 ? (totalDespMl / totalMetros * 100) : 0);
+  const pctKg = resumen ? Number(desperdicio.pct_kg ?? 0) : (totalKg > 0 ? (totalDespKg / totalKg * 100) : 0);
 
-  const totalHoras = paradas.reduce((a, p) => a + Number(p.total_horas ?? 0), 0);
+  const totalHorasParadas = paradas.reduce((a, p) => a + Number(p.total_horas ?? 0), 0);
+
   const chartData = paradas
     .map((p) => ({
       motivo: p.motivo,
       horas: Number(p.total_horas),
-      pct: totalHoras > 0 ? (Number(p.total_horas) / totalHoras) * 100 : 0,
-      meta: metas ? metas[p.motivo] : undefined,
+      pct: totalHorasParadas > 0 ? (Number(p.total_horas) / totalHorasParadas) * 100 : 0,
+      meta: metas[p.motivo] ?? undefined,
     }))
     .sort((a, b) => b.horas - a.horas);
 
-  const ITEMS_PER_PAGE = 6;
+  const ITEMS_PER_PAGE = 5;
   const [currentPage, setCurrentPage] = useState(0);
   const totalPages = Math.max(1, Math.ceil(chartData.length / ITEMS_PER_PAGE));
 
@@ -80,25 +130,41 @@ export default function SlideMorrocelGeneral({ data, isLoading, maquina, maquina
 
   const pageData = chartData.slice(currentPage * ITEMS_PER_PAGE, (currentPage + 1) * ITEMS_PER_PAGE);
 
-  const dataMonth = data?._dataMonth;
   const dataMonthLabel = dataMonth
     ? new Date(dataMonth + '-01').toLocaleDateString('es-ES', { month: 'long', year: 'numeric' })
     : null;
 
   return (
     <div className="slide-general" style={{ position: 'relative' }}>
+      {fallbackMonth && (
+        <div style={{ position: 'absolute', top: -12, left: 0, right: 0, display: 'flex', justifyContent: 'center', zIndex: 20 }}>
+          <span style={{
+            background: 'var(--col-warn)', color: '#ffffffff', fontSize: '11px', fontWeight: 900,
+            padding: '4px 16px', borderRadius: '50px', letterSpacing: '0.12em', textTransform: 'uppercase',
+            fontFamily: 'var(--font-mono)', boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)',
+          }}>
+            MES ANTERIOR
+          </span>
+        </div>
+      )}
+
       <div className="slide-general__kpis">
-        <Kpi variant="primary" label="METROS PRODUCIDOS" value={fmt(totalMetros)} unit="m" />
-        <Kpi variant="info" label="KILOGRAMOS" value={fmt(totalKg)} unit="kg" />
-        <Kpi variant="warn" label="PARADAS" value={fmt(totalParadasH, 1)} unit="h" />
-        <Kpi variant="danger" label="EFECTIVIDAD" value={`${fmt(efectividad, 1)}%`} unit="" />
+        <TechKpi label="METROS PRODUCIDOS" value={fmt(totalMetros)} unit="m" variant="primary" />
+        <DesperdicioCard
+          label="DESP. (M/L)" pct={pctMl} limit={8}
+          rawValue={fmt(totalDespMl, 1)} unit="m/l"
+        />
+        <DesperdicioCard
+          label="DESP. KG" pct={pctKg} limit={8}
+          rawValue={fmt(totalDespKg, 1)} unit="KG"
+        />
       </div>
 
       <section className="tv-panel-clean slide-general__chart">
         {maquina && <div className="tv-unit-badge">MAQUINA: {maquina}</div>}
 
         <header className="slide-general__chart-header">
-          <h2>PARADAS POR MOTIVO</h2>
+          <h2>PARADAS</h2>
           {dataMonthLabel && <span className="slide-general__chart-sub">{dataMonthLabel}</span>}
         </header>
 
@@ -112,16 +178,12 @@ export default function SlideMorrocelGeneral({ data, isLoading, maquina, maquina
                   animate={{ opacity: 1, x: 0 }}
                   exit={{ opacity: 0, x: -20 }}
                   transition={{ duration: 0.4, ease: 'easeInOut' }}
-                  style={{
-                    position: 'absolute',
-                    inset: 0,
-                    display: 'flex',
-                    flexDirection: 'column',
-                    justifyContent: 'flex-start',
-                  }}
+                  className="slide-general__chart-list"
+                  style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', justifyContent: 'flex-start' }}
                 >
                   {pageData.map((entry) => {
                     const isOverMeta = entry.meta !== undefined && entry.horas > entry.meta;
+                    const barColor = isOverMeta ? '#ef4444' : '#22c55e';
                     return (
                       <div key={entry.motivo} className="parada-row">
                         <div className="parada-row__info">
@@ -136,13 +198,15 @@ export default function SlideMorrocelGeneral({ data, isLoading, maquina, maquina
                             className="parada-row__bar-fill"
                             style={{
                               width: `${Math.min(entry.pct, 100)}%`,
-                              backgroundColor: isOverMeta ? '#ef4444' : '#22c55e',
+                              backgroundColor: barColor,
                               boxShadow: isOverMeta ? '0 0 8px #ef4444' : 'none',
                             }}
                           />
                         </div>
-                        <span style={{ fontSize: '9px', fontWeight: 700, color: isOverMeta ? '#ef4444' : '#22c55e', marginTop: 1 }}>
-                          {isOverMeta ? `▲ supera meta ${fmt(entry.meta, 1)}h` : entry.meta !== undefined ? `✓ meta ${fmt(entry.meta, 1)}h` : 'sin meta'}
+                        <span style={{ fontSize: '9px', fontWeight: 700, color: barColor, marginTop: 1 }}>
+                          {isOverMeta
+                            ? `▲ supera meta ${fmt(entry.meta, 1)}h`
+                            : entry.meta !== undefined ? `✓ meta ${fmt(entry.meta, 1)}h` : 'sin meta'}
                         </span>
                       </div>
                     );
@@ -151,30 +215,13 @@ export default function SlideMorrocelGeneral({ data, isLoading, maquina, maquina
               </AnimatePresence>
 
               {totalPages > 1 && (
-                <div
-                  style={{
-                    position: 'absolute',
-                    bottom: 0,
-                    left: 0,
-                    right: 0,
-                    display: 'flex',
-                    justifyContent: 'center',
-                    gap: 4,
-                    zIndex: 10,
-                  }}
-                >
+                <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, display: 'flex', justifyContent: 'center', gap: 4, zIndex: 10 }}>
                   {Array.from({ length: totalPages }).map((_, idx) => (
-                    <div
-                      key={idx}
-                      style={{
-                        width: idx === currentPage ? 10 : 4,
-                        height: 4,
-                        borderRadius: 2,
-                        background: idx === currentPage ? 'var(--col-brand)' : 'var(--col-text-muted)',
-                        opacity: idx === currentPage ? 1 : 0.4,
-                        transition: 'all 0.3s cubic-bezier(0.16, 1, 0.3, 1)',
-                      }}
-                    />
+                    <div key={idx} style={{
+                      width: idx === currentPage ? 10 : 4, height: 4, borderRadius: 2,
+                      background: idx === currentPage ? 'var(--col-brand)' : 'var(--col-text-muted)',
+                      opacity: idx === currentPage ? 1 : 0.4, transition: 'all 0.3s cubic-bezier(0.16, 1, 0.3, 1)',
+                    }} />
                   ))}
                 </div>
               )}
@@ -182,21 +229,13 @@ export default function SlideMorrocelGeneral({ data, isLoading, maquina, maquina
           ) : (
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%' }}>
               <p style={{ fontSize: '14px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--col-text-muted)' }}>
-                SIN DATOS PARA ESTE PERÍODO
+                SIN PARADAS REGISTRADAS
               </p>
             </div>
           )}
         </div>
       </section>
 
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 10, padding: '0 4px' }}>
-        <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--col-text-muted)', letterSpacing: '0.08em', textTransform: 'uppercase', fontFamily: 'var(--font-mono)' }}>
-          VEL REAL {fmt(velReal, 1)} m/min &nbsp;·&nbsp; VEL TEÓRICA {fmt(velTeorica, 1)} m/min
-        </span>
-        <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--col-brand)', letterSpacing: '0.08em', textTransform: 'uppercase', fontFamily: 'var(--font-mono)' }}>
-          {trabajos} TRABAJOS
-        </span>
-      </div>
     </div>
   );
 }

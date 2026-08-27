@@ -14,7 +14,6 @@ import SlidePersonalTurno from './slides/SlidePersonalTurno';
 import SlidePendingConfiguration from './slides/SlidePendingConfiguration';
 import SlideMorrocelGeneral from './slides/SlideMorrocelGeneral';
 import SlideMorrocelVelocidad from './slides/SlideMorrocelVelocidad';
-import SlideMorrocelParadas from './slides/SlideMorrocelParadas';
 import TopBar from './TopBar';
 import ConnectionBadge from './ConnectionBadge';
 import Login from './Login';
@@ -85,7 +84,7 @@ async function fetchDashboard(maquina_id = null, empresa_id = null) {
     const kpiJson = await kpiRes.json();
     return {
       success: true,
-      data: kpiJson.success ? kpiJson.data : {},
+      ...kpiJson.data,
       info: infoJson.success ? infoJson.data : [],
       produccion_info: prodInfoJson.success ? prodInfoJson.data : [],
       personal_turno: []
@@ -218,12 +217,6 @@ export default function Dashboard() {
           id: 'morrocel-velocidad',
           label: 'VELOCIDAD UNITARIA',
           Component: SlideMorrocelVelocidad,
-          props: { maquina: tvConfig.maquina_nombre, maquina_id: tvConfig.maquina_id }
-        },
-        {
-          id: 'morrocel-paradas',
-          label: 'PARADAS vs META',
-          Component: SlideMorrocelParadas,
           props: { maquina: tvConfig.maquina_nombre, maquina_id: tvConfig.maquina_id }
         },
         {
@@ -594,7 +587,7 @@ export default function Dashboard() {
                     id === 'info' ? data?.info :
                       id === 'personal-turno' ? data?.personal_turno :
                       id.startsWith('prod-info') || id.startsWith('produccion-info') ? data?.produccion_info :
-                        id === 'morrocel-general' || id === 'morrocel-paradas' ? { ...data?.monthly, metas_parada: data?.metas_parada } :
+                        id === 'morrocel-general' ? { ...data?.monthly, metas_parada: data?.metas_parada } :
                           id === 'morrocel-velocidad' ? data?.monthly :
                             id === 'general' ? { ...data?.monthly, resumen_excel: data?.resumen_excel, metas_parada: data?.metas_parada } :
                               data?.monthly

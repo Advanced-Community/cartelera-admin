@@ -16,6 +16,8 @@ const personalTurnoRepository = require('../repositories/personal_turno.reposito
 const morrocelInformacionRepository = require('../repositories/morrocel_informacion.repository');
 const morrocelProduccionInformativaRepository = require('../repositories/morrocel_produccion_informativa.repository');
 const morrocelTrabajosRepository = require('../repositories/morrocel_trabajos.repository');
+const morrocelTotalesParadasRepository = require('../repositories/morrocel_totales_paradas.repository');
+const morrocelResumenManualRepository = require('../repositories/morrocel_resumen_manual.repository');
 const { morrocelPool } = require('../config/db_morrocel');
 
 const MOTIVOS_PARADA = [
@@ -199,8 +201,10 @@ function agregarVelocidad(rows) {
       total_metros: a.total_metros + Number(r.total_metros || 0),
       total_kg: a.total_kg + Number(r.total_kg || 0),
       trabajos: a.trabajos + Number(r.trabajos_count || 0),
+      desperdicio_kg: a.desperdicio_kg + Number(r.desperdicio_kg || 0),
+      desperdicio_ml: a.desperdicio_ml + Number(r.desperdicio_ml || 0),
     }),
-    { real: 0, teorica: 0, total_metros: 0, total_kg: 0, trabajos: 0 }
+    { real: 0, teorica: 0, total_metros: 0, total_kg: 0, trabajos: 0, desperdicio_kg: 0, desperdicio_ml: 0 }
   );
   return {
     real: n ? Number((acc.real / n).toFixed(2)) : 0,
@@ -208,6 +212,10 @@ function agregarVelocidad(rows) {
     total_metros: Number(acc.total_metros.toFixed(2)),
     total_kg: Number(acc.total_kg.toFixed(2)),
     trabajos: acc.trabajos,
+    desperdicio_kg: Number(acc.desperdicio_kg.toFixed(2)),
+    desperdicio_ml: Number(acc.desperdicio_ml.toFixed(2)),
+    pct_kg: acc.total_kg > 0 ? Number((acc.desperdicio_kg / acc.total_kg * 100).toFixed(2)) : 0,
+    pct_ml: acc.total_metros > 0 ? Number((acc.desperdicio_ml / acc.total_metros * 100).toFixed(2)) : 0,
   };
 }
 
@@ -258,6 +266,60 @@ router.get('/morrocel/dashboard', async (req, res, next) => {
       }
     }
 
+    // Override: si existen totales_paradas para el mes, usarlos en lugar de los agregados vivos
+    let totalesParadasUsed = false;
+    let resumenManualUsed = false;
+    if (currentMonth) {
+      const mesTotales = await morrocelTotalesParadasRepository.findByMes(currentMonth);
+      if (mesTotales.length > 0) {
+        totalesParadasUsed = true;
+        // Filtrar totales: si hay mId, solo esa máquina; si no, todas
+        const totalesFiltrados = mId
+          ? mesTotales.filter((t) => t.maquina_id === mId)
+          : mesTotales;
+        const maquinasConTotales = [...new Set(totalesFiltrados.map((t) => t.maquina_id))];
+        // Reemplazar paradas: las del Excel son las oficiales
+        // (paradas de la DB no traen maquina_id, así que siempre reemplazamos)
+        fbParadas = [];
+        for (const t of totalesFiltrados) {
+          const machine = machines.find((m) => m.id === t.maquina_id);
+          fbParadas.push({
+            maquina_id: t.maquina_id,
+            maquina_nombre: machine ? machine.nombre : 'M' + t.maquina_id,
+            motivo: t.motivo,
+            total_horas: t.total_horas,
+          });
+        }
+      }
+
+      // Override KPIs agregados con resumen_manual si existe
+      const manualRows = await morrocelResumenManualRepository.findByMes(currentMonth);
+      if (manualRows.length > 0) {
+        resumenManualUsed = true;
+        const manualMap = {};
+        for (const r of manualRows) manualMap[r.maquina_id] = r;
+        fbResumen = fbResumen.map((row) => {
+          const manual = manualMap[row.maquina_id];
+          if (!manual) return row;
+          return {
+            ...row,
+            trabajos_count: manual.trabajos_count || row.trabajos_count,
+            total_metros: manual.total_metros || row.total_metros,
+            total_kg: manual.total_kg || row.total_kg,
+            total_paradas_h: manual.total_paradas_h || row.total_paradas_h,
+            tiempo_efectivo_h: manual.tiempo_efectivo_h || row.tiempo_efectivo_h,
+            total_tiempo_h: manual.total_tiempo_h || row.total_tiempo_h,
+            vel_teorica_avg: row.vel_teorica_avg,
+            vel_real_avg: row.vel_real_avg,
+            desperdicio_kg: row.desperdicio_kg,
+            desperdicio_ml: row.desperdicio_ml,
+            efectividad_avg: manual.efectividad_avg ?? row.efectividad_avg,
+          };
+        });
+        fbVel = agregarVelocidad(fbResumen);
+      }
+    }
+
     res.json({
       success: true,
       data: {
@@ -274,6 +336,8 @@ router.get('/morrocel/dashboard', async (req, res, next) => {
           velocidad: fbVel,
           _dataMonth: currentMonth,
           _fallbackMonth: fallbackMonth,
+          _totalesParadasUsed: totalesParadasUsed,
+          _resumenManualUsed: resumenManualUsed,
         },
         metas_parada: { LAMINACION: metasLam, CORTE: metasCorte },
         lastSync: new Date().toISOString(),

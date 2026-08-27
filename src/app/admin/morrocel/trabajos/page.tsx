@@ -4,13 +4,14 @@ import { useState, useMemo } from "react";
 import { MorrocelExcelImport } from "@/components/morrocel-excel-import";
 import { MorrocelProductionList } from "@/components/morrocel-production-list";
 import { MorrocelExportModal } from "@/components/morrocel-export-modal";
+import { MorrocelTotalesForm } from "@/components/morrocel-totales-form";
 import {
   Activity, FileSpreadsheet,
-  ClipboardList, Download
+  ClipboardList, Download, LayoutGrid
 } from "lucide-react";
 import { useAuth } from "@/components/auth-provider";
 
-type TabId = "import" | "list";
+type TabId = "import" | "list" | "totales";
 
 export default function MorrocelTrabajosPage() {
   const { user } = useAuth();
@@ -21,6 +22,9 @@ export default function MorrocelTrabajosPage() {
     const items: { id: TabId; label: string; icon: typeof Activity }[] = [];
     if (user?.rol === "admin" || user?.rol === "editor" || user?.rol === "operador") {
       items.push({ id: "import", label: "Importar Excel", icon: FileSpreadsheet });
+    }
+    if (user?.rol === "admin" || user?.rol === "editor") {
+      items.push({ id: "totales", label: "Totales Manuales", icon: LayoutGrid });
     }
     items.push({ id: "list", label: "Lista de Trabajos", icon: ClipboardList });
     return items;
@@ -88,6 +92,7 @@ export default function MorrocelTrabajosPage() {
       {/* Tab Content */}
       <section className="animate-in fade-in slide-in-from-bottom-3 duration-500">
         {activeTab === "import" && <MorrocelExcelImport />}
+        {activeTab === "totales" && <MorrocelTotalesForm />}
         {activeTab === "list" && <MorrocelProductionList />}
       </section>
 
