@@ -265,7 +265,7 @@ class TrabajosRepository {
   /**
    * Listar trabajos con JOINs completos para mostrar nombres normalizados
    */
-  async findAll({ maquina_id, fecha_inicio, fecha_fin, estado_id, status_orden } = {}) {
+  async findAll({ maquina_id, fecha_inicio, fecha_fin, estado_id, status_orden, empresa_id } = {}) {
     let query = `
       SELECT
         t.id, t.numero_pedido, t.fecha, t.meta_kg, t.metros_producidos,
@@ -291,6 +291,7 @@ class TrabajosRepository {
     if (fecha_fin)    { query += ' AND t.fecha <= ?';       params.push(fecha_fin); }
     if (estado_id)    { query += ' AND t.estado_id = ?';    params.push(estado_id); }
     if (status_orden) { query += ' AND UPPER(TRIM(e.nombre)) = ?'; params.push(String(status_orden).trim().toUpperCase()); }
+    if (empresa_id)   { query += ' AND m.empresa_id = ?';   params.push(empresa_id); }
 
     query += ' ORDER BY t.fecha DESC, t.created_at DESC';
 
@@ -345,7 +346,13 @@ class TrabajosRepository {
   /**
    * Obtener un trabajo con todas sus paradas, velocidad y desperdicio
    */
-  async findById(id) {
+  async findById(id, empresa_id = null) {
+    const params = [id];
+    let empresaWhere = '';
+    if (empresa_id) {
+      empresaWhere = ' AND m.empresa_id = ?';
+      params.push(empresa_id);
+    }
     const [[trabajo]] = await pool.execute(
       `SELECT t.*,
         m.nombre AS maquina_nombre,
@@ -359,8 +366,8 @@ class TrabajosRepository {
        JOIN productos p ON t.producto_id = p.id
        JOIN destinos d ON t.destino_id = d.id
        JOIN estados_trabajo e ON t.estado_id = e.id
-       WHERE t.id = ?`,
-      [id]
+       WHERE t.id = ?${empresaWhere}`,
+      params
     );
     if (!trabajo) return null;
 
@@ -492,9 +499,31 @@ class TrabajosRepository {
     }
   }
 
-  async delete(id) {
-    const [result] = await pool.execute('DELETE FROM trabajos WHERE id = ?', [id]);
+  async delete(id, empresa_id = null) {
+    const params = [id];
+    let empresaWhere = '';
+    if (empresa_id) {
+      empresaWhere = ' AND m.empresa_id = ?';
+      params.push(empresa_id);
+    }
+    const [result] = await pool.execute(
+      `DELETE t FROM trabajos t
+       JOIN maquinas m ON t.maquina_id = m.id
+       WHERE t.id = ?${empresaWhere}`,
+      params
+    );
     return { affectedRows: result.affectedRows };
+  }
+
+  /**
+   * Devuelve los ids de máquinas de una empresa (para validar/limitar catálogos por empresa).
+   */
+  async getMaquinasByEmpresa(empresa_id) {
+    const [rows] = await pool.execute(
+      'SELECT id FROM maquinas WHERE empresa_id = ?',
+      [empresa_id]
+    );
+    return rows.map(r => r.id);
   }
 
   /**

@@ -98,11 +98,12 @@ class MorrocelExcelService {
       }
 
       // Override velocidad y desperdicio en resumen_mensual con valores del TOTAL GENERAL DEL MES
+      // total_metros prioriza el total mensual de la fila TOTAL GENERAL (col BD en laminadoras / AG en cortadoras)
       if (parsed.totales_del_mes && mes) {
         for (const [maqId, totales] of Object.entries(parsed.totales_del_mes)) {
           await connection.execute(
-            `UPDATE resumen_mensual SET vel_teorica_avg = ?, vel_real_avg = ?, desperdicio_kg = ?, desperdicio_ml = ? WHERE maquina_id = ? AND mes = ?`,
-            [totales.vel_teorica || 0, totales.vel_real || 0, totales.desperdicio_kg || 0, totales.desperdicio_ml || 0, Number(maqId), mes]
+            `UPDATE resumen_mensual SET vel_teorica_avg = ?, vel_real_avg = ?, desperdicio_kg = ?, desperdicio_ml = ?, total_metros = COALESCE(NULLIF(?, 0), total_metros) WHERE maquina_id = ? AND mes = ?`,
+            [totales.vel_teorica || 0, totales.vel_real || 0, totales.desperdicio_kg || 0, totales.desperdicio_ml || 0, totales.total_metros || 0, Number(maqId), mes]
           );
         }
       }

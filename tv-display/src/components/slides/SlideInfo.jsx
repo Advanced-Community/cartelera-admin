@@ -55,7 +55,7 @@ export default function SlideInfo({ data, isLoading }) {
     if (pageCount <= 1) return;
     const interval = setInterval(() => {
       setCurrentPage((prev) => (prev + 1) % pageCount);
-    }, 10000); // Cambia de página cada 6 segundos
+    }, 4000); // Cambia de página cada 4 segundos
     return () => clearInterval(interval);
   }, [pageCount]);
 

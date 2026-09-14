@@ -82,7 +82,7 @@ const SlideProductionInfo = ({ data, isLoading, maquina, maquina_id, isFocused, 
     }
     const interval = setInterval(() => {
       setCurrentPage((prev) => (prev + 1) % pageCount);
-    }, 6000); // Rotación cada 6 segundos
+    }, 4000); // Rotación cada 4 segundos
     return () => clearInterval(interval);
   }, [pageCount]);
 

@@ -48,15 +48,19 @@ class TotalesParadasRepository {
     return rows;
   }
 
-  async findByMes(mes) {
-    const [rows] = await pool.execute(
-      `SELECT tp.*, m.nombre AS motivo_nombre
+  async findByMes(mes, empresa_id = null) {
+    let sql = `SELECT tp.*, m.nombre AS motivo_nombre
        FROM totales_paradas tp
        JOIN motivos_parada m ON tp.motivo_id = m.id
-       WHERE tp.mes = ?
-       ORDER BY tp.maquina_id ASC, tp.motivo_id ASC`,
-      [mes]
-    );
+       JOIN maquinas maq ON tp.maquina_id = maq.id
+       WHERE tp.mes = ?`;
+    const params = [mes];
+    if (empresa_id) {
+      sql += ' AND maq.empresa_id = ?';
+      params.push(empresa_id);
+    }
+    sql += ' ORDER BY tp.maquina_id ASC, tp.motivo_id ASC';
+    const [rows] = await pool.execute(sql, params);
     return rows;
   }
 

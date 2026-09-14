@@ -9,30 +9,39 @@ const { SALT_ROUNDS, HTTP_STATUS } = require('../utils/constants');
 
 class UsuariosService {
   /**
-   * Obtiene todos los usuarios.
+   * Obtiene todos los usuarios de la empresa del usuario logueado.
+   * @param {number} empresa_id
    */
-  async getAll() {
+  async getAll(empresa_id) {
+    if (empresa_id) return await usuariosRepository.findByEmpresa(empresa_id);
     return await usuariosRepository.findAll();
   }
 
   /**
    * Obtiene un usuario por ID.
+   * Verifica que pertenezca a la misma empresa que el usuario logueado.
    * @param {number} id
+   * @param {number} empresa_id
    */
-  async getById(id) {
+  async getById(id, empresa_id) {
     const usuario = await usuariosRepository.findById(id);
     if (!usuario) {
       throw new AppError('Usuario no encontrado.', HTTP_STATUS.NOT_FOUND);
+    }
+    if (empresa_id && Number(usuario.empresa_id) !== Number(empresa_id)) {
+      throw new AppError('No tienes permisos para acceder a este usuario.', HTTP_STATUS.FORBIDDEN);
     }
     return usuario;
   }
 
   /**
    * Registra un nuevo usuario con validación y encriptación de contraseña.
+   * La empresa siempre se fija a la del usuario logueado.
    * @param {Object} userData
+   * @param {number} empresa_id
    */
-  async create(userData) {
-    const { nombre, apellido, correo, password, empresa, departamento, rol } = userData;
+  async create(userData, empresa_id) {
+    const { nombre, apellido, correo, password, departamento, rol } = userData;
 
     // ── Validación de campos obligatorios ──
     if (!nombre || !apellido || !correo || !password) {
@@ -40,11 +49,6 @@ class UsuariosService {
         'Los campos nombre, apellido, correo y password son obligatorios.',
         HTTP_STATUS.BAD_REQUEST
       );
-    }
-
-    // ── Validar que la empresa sea válida (contra la BD) ──
-    if (!empresa || !(await this.isEmpresaValida(empresa))) {
-      throw new AppError('La empresa seleccionada no es válida.', HTTP_STATUS.BAD_REQUEST);
     }
 
     // ── Validar formato de correo ──
@@ -65,16 +69,16 @@ class UsuariosService {
     }
 
     // ── Resolver IDs (3FN) ──
-    // Si no se pasa rol, se asigna 'visor' como default seguro
     const rolFinal = rol || 'visor';
-    const empresa_id      = await produccionRepository.getEmpresaId(empresa);
+    const empresaObj = await produccionRepository.getEmpresaById(empresa_id);
+    const empresaNombre = empresaObj ? empresaObj.nombre : '';
     const departamento_id = await usuariosRepository.findOrCreateDepartamento(departamento);
     const rol_id          = await usuariosRepository.getRolId(rolFinal);
 
     // ── Encriptar contraseña con bcryptjs ──
     const hashedPassword = await bcrypt.hash(password, SALT_ROUNDS);
 
-    // ── Crear usuario en la BD ──
+    // ── Crear usuario en la BD (empresa fijada al usuario logueado) ──
     const nuevoUsuario = await usuariosRepository.create({
       nombre: nombre.trim(),
       apellido: apellido.trim(),
@@ -85,17 +89,18 @@ class UsuariosService {
       rol_id
     });
 
-    return { ...nuevoUsuario, empresa: empresa.trim(), departamento: departamento || 'GENERAL', rol: rolFinal };
+    return { ...nuevoUsuario, empresa: empresaNombre, departamento: departamento || 'GENERAL', rol: rolFinal };
   }
 
   /**
    * Actualiza los datos de un usuario (sin contraseña).
    * @param {number} id
    * @param {Object} userData
+   * @param {number} empresa_id
    */
-  async update(id, userData) {
-    // Verificar que existe
-    await this.getById(id);
+  async update(id, userData, empresa_id) {
+    // Verificar que existe y pertenece a la empresa
+    await this.getById(id, empresa_id);
 
     // Si cambia el correo, verificar que no esté en uso por otro
     if (userData.correo) {
@@ -103,14 +108,6 @@ class UsuariosService {
       if (existente && existente.id !== id) {
         throw new AppError('Ese correo ya está en uso por otro usuario.', HTTP_STATUS.CONFLICT);
       }
-    }
-
-    // Si cambia la empresa, resolver el nuevo ID
-    if (userData.empresa) {
-      if (!(await this.isEmpresaValida(userData.empresa))) {
-        throw new AppError('Empresa no válida.', HTTP_STATUS.BAD_REQUEST);
-      }
-      userData.empresa_id = await produccionRepository.getEmpresaId(userData.empresa);
     }
 
     // ── Resolver IDs si vienen como texto (3FN) ──
@@ -121,27 +118,19 @@ class UsuariosService {
       userData.rol_id = await usuariosRepository.getRolId(userData.rol);
     }
 
+    // Mantener la empresa del usuario (nunca se cambia entre empresas)
+    userData.empresa_id = empresa_id;
+
     return await usuariosRepository.update(id, userData);
   }
 
   /**
-   * Valida que el nombre de una empresa exista en la BD.
-   */
-  async isEmpresaValida(nombre) {
-    try {
-      const id = await produccionRepository.getEmpresaId(nombre);
-      return id != null;
-    } catch (err) {
-      return false;
-    }
-  }
-
-  /**
-   * Elimina un usuario.
+   * Elimina un usuario (solo si pertenece a la empresa del logueado).
    * @param {number} id
+   * @param {number} empresa_id
    */
-  async delete(id) {
-    await this.getById(id);
+  async delete(id, empresa_id) {
+    await this.getById(id, empresa_id);
     return await usuariosRepository.delete(id);
   }
 }

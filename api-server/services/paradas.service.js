@@ -1,6 +1,7 @@
 // ============================================================
 // services/paradas.service.js — Lógica de negocio para paradas de máquina
 // ============================================================
+const { pool } = require('../config/db');
 const paradasRepository = require('../repositories/paradas.repository');
 const produccionRepository = require('../repositories/produccion.repository');
 const AppError = require('../utils/AppError');

@@ -12,6 +12,10 @@ const { HTTP_STATUS } = require('../utils/constants');
 function requireEmpresa(...empresas) {
   return (req, res, next) => {
     try {
+      // Admin users can access all companies
+      if (req.user?.rol === 'admin') {
+        return next();
+      }
       const empresa = (req.user?.empresa || '').toLowerCase().trim();
       const allowed = empresas.map((e) => e.toLowerCase().trim());
       const ok = allowed.some((a) => empresa.includes(a));

@@ -10,7 +10,8 @@ class UsuariosController {
    */
   async getAll(req, res, next) {
     try {
-      const usuarios = await usuariosService.getAll();
+      const empresa_id = req.user?.empresa_id;
+      const usuarios = await usuariosService.getAll(empresa_id);
       res.status(HTTP_STATUS.OK).json({
         success: true,
         count: usuarios.length,
@@ -27,7 +28,8 @@ class UsuariosController {
   async getById(req, res, next) {
     try {
       const id = parseInt(req.params.id, 10);
-      const usuario = await usuariosService.getById(id);
+      const empresa_id = req.user?.empresa_id;
+      const usuario = await usuariosService.getById(id, empresa_id);
       res.status(HTTP_STATUS.OK).json({
         success: true,
         data: usuario,
@@ -43,7 +45,8 @@ class UsuariosController {
    */
   async create(req, res, next) {
     try {
-      const nuevoUsuario = await usuariosService.create(req.body);
+      const empresa_id = req.user?.empresa_id;
+      const nuevoUsuario = await usuariosService.create(req.body, empresa_id);
       res.status(HTTP_STATUS.CREATED).json({
         success: true,
         message: 'Usuario registrado exitosamente.',
@@ -60,8 +63,9 @@ class UsuariosController {
   async update(req, res, next) {
     try {
       const id = parseInt(req.params.id, 10);
-      await usuariosService.update(id, req.body);
-      const updated = await usuariosService.getById(id);
+      const empresa_id = req.user?.empresa_id;
+      await usuariosService.update(id, req.body, empresa_id);
+      const updated = await usuariosService.getById(id, empresa_id);
       res.status(HTTP_STATUS.OK).json({
         success: true,
         message: 'Usuario actualizado exitosamente.',
@@ -78,7 +82,8 @@ class UsuariosController {
   async delete(req, res, next) {
     try {
       const id = parseInt(req.params.id, 10);
-      await usuariosService.delete(id);
+      const empresa_id = req.user?.empresa_id;
+      await usuariosService.delete(id, empresa_id);
       res.status(HTTP_STATUS.OK).json({
         success: true,
         message: 'Usuario eliminado exitosamente.',

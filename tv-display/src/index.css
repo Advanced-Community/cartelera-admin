@@ -146,6 +146,64 @@ body.theme-morrocel.light-theme {
   --col-brand-shadow: rgba(154, 104, 53, 0.22);
 }
 
+/* SUPER CARTELERA — paleta por empresa aplicada al contenedor del slide
+   (cada slide usa los colores de su empresa: naranja CUREX / cobre MORROCEL) */
+.sc-theme-curex {
+  --col-brand: #f97316;
+  --col-brand-dim: rgba(249, 115, 22, 0.1);
+  --col-brand-glow: rgba(249, 115, 22, 0.4);
+  --col-grid: rgba(249, 115, 22, 0.02);
+  --col-glass-bg: rgba(249, 115, 22, 0.06);
+  --col-glass-border: rgba(250, 104, 0, 0.4);
+  --col-glass-shadow: rgba(249, 115, 22, 0.15);
+  --col-focus-start: rgba(249, 115, 22, 0.3);
+  --col-focus-end: rgba(249, 115, 22, 0.1);
+  --col-focus-shadow: rgba(249, 115, 22, 0.3);
+  --col-brand-shadow: rgba(249, 115, 22, 0.28);
+}
+
+body.light-theme .sc-theme-curex {
+  --col-brand: #ea580c;
+  --col-brand-dim: rgba(234, 88, 12, 0.08);
+  --col-brand-glow: rgba(234, 88, 12, 0.2);
+  --col-grid: rgba(0, 0, 0, 0.03);
+  --col-glass-bg: rgba(234, 88, 12, 0.06);
+  --col-glass-border: rgba(234, 88, 12, 0.2);
+  --col-glass-shadow: rgba(234, 88, 12, 0.1);
+  --col-focus-start: rgba(234, 88, 12, 0.2);
+  --col-focus-end: rgba(234, 88, 12, 0.05);
+  --col-focus-shadow: rgba(234, 88, 12, 0.3);
+  --col-brand-shadow: rgba(234, 88, 12, 0.2);
+}
+
+.sc-theme-morrocel {
+  --col-brand: #c4804a;
+  --col-brand-dim: rgba(196, 128, 74, 0.14);
+  --col-brand-glow: rgba(196, 128, 74, 0.4);
+  --col-grid: rgba(196, 128, 74, 0.04);
+  --col-glass-bg: rgba(196, 128, 74, 0.08);
+  --col-glass-border: rgba(196, 128, 74, 0.45);
+  --col-glass-shadow: rgba(196, 128, 74, 0.18);
+  --col-focus-start: rgba(196, 128, 74, 0.35);
+  --col-focus-end: rgba(196, 128, 74, 0.1);
+  --col-focus-shadow: rgba(196, 128, 74, 0.35);
+  --col-brand-shadow: rgba(196, 128, 74, 0.3);
+}
+
+body.light-theme .sc-theme-morrocel {
+  --col-brand: #9a6835;
+  --col-brand-dim: rgba(154, 104, 53, 0.12);
+  --col-brand-glow: rgba(154, 104, 53, 0.25);
+  --col-grid: rgba(154, 104, 53, 0.04);
+  --col-glass-bg: rgba(154, 104, 53, 0.08);
+  --col-glass-border: rgba(154, 104, 53, 0.25);
+  --col-glass-shadow: rgba(154, 104, 53, 0.12);
+  --col-focus-start: rgba(154, 104, 53, 0.22);
+  --col-focus-end: rgba(154, 104, 53, 0.06);
+  --col-focus-shadow: rgba(154, 104, 53, 0.28);
+  --col-brand-shadow: rgba(154, 104, 53, 0.22);
+}
+
 /* Glassmorphic Nav Pill Styles */
 .nav-pill-container {
   display: flex;
@@ -504,6 +562,24 @@ body::after {
   display: flex;
   align-items: center;
   min-width: 0;
+}
+
+/* SUPER CARTELERA: ambos logos (CUREX + MORROCEL) en la esquina superior izquierda */
+.tv-topbar__brand--both {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.tv-topbar__brand--both .tv-topbar__logo {
+  height: 34px;
+  max-width: 110px;
+}
+
+.tv-topbar__brand-divider {
+  width: 1px;
+  height: 30px;
+  background: var(--col-border-lg);
 }
 
 .tv-topbar__logo {

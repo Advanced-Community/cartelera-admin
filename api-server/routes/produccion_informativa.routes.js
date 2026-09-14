@@ -31,7 +31,7 @@ router.get('/empresa/:empresa_id', async (req, res, next) => {
 // Obtener el siguiente número de orden disponible (por máquina)
 router.get('/next-orden', async (req, res, next) => {
   try {
-    const empresa_id = Number(req.query.empresa_id) || Number(req.user?.empresa_id) || 2;
+    const empresa_id = Number(req.user?.empresa_id) || 2;
     const maquina_id = req.query.maquina_id ? Number(req.query.maquina_id) : null;
     const maxOrden = await produccionInformativaRepository.getMaxOrden(empresa_id, maquina_id);
     res.json({ success: true, data: { nextOrden: maxOrden + 1 } });
@@ -43,7 +43,7 @@ router.get('/next-orden', async (req, res, next) => {
 // Crear nuevo registro (admin, editor)
 router.post('/', authorize(ROLES.ADMIN, ROLES.EDITOR), async (req, res, next) => {
   try {
-    const newItem = await produccionInformativaRepository.create(req.body);
+    const newItem = await produccionInformativaRepository.create(req.body, Number(req.user?.empresa_id));
     res.status(201).json({ success: true, data: newItem });
 
     try {
@@ -58,7 +58,7 @@ router.post('/', authorize(ROLES.ADMIN, ROLES.EDITOR), async (req, res, next) =>
 // Actualizar registro (admin, editor)
 router.put('/:id', authorize(ROLES.ADMIN, ROLES.EDITOR), async (req, res, next) => {
   try {
-    const updated = await produccionInformativaRepository.update(req.params.id, req.body);
+    const updated = await produccionInformativaRepository.update(req.params.id, req.body, Number(req.user?.empresa_id));
     res.json({ success: true, data: updated });
 
     try {
@@ -73,7 +73,7 @@ router.put('/:id', authorize(ROLES.ADMIN, ROLES.EDITOR), async (req, res, next) 
 // Eliminar registro (admin, editor)
 router.delete('/:id', authorize(ROLES.ADMIN, ROLES.EDITOR), async (req, res, next) => {
   try {
-    await produccionInformativaRepository.delete(req.params.id);
+    await produccionInformativaRepository.delete(req.params.id, Number(req.user?.empresa_id));
     res.json({ success: true, message: 'Registro eliminado' });
 
     try {

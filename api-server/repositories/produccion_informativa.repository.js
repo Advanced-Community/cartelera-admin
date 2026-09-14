@@ -61,8 +61,7 @@ class ProduccionInformativaRepository {
     return row?.max_orden || 0;
   }
 
-  async create(data) {
-    const empresa_id = data.empresa_id || 2;
+  async create(data, empresa_id) {
     const orden = data.orden !== undefined ? Number(data.orden) : 0;
 
     if (orden < 1) throw new Error('El orden debe ser un número positivo mayor o igual a 1');
@@ -111,11 +110,14 @@ class ProduccionInformativaRepository {
     }
   }
 
-  async update(id, data) {
+  async update(id, data, empresa_id) {
     const current = await this.findById(id);
     if (!current) throw new Error('Registro no encontrado');
+    if (empresa_id && Number(current.empresa_id) !== Number(empresa_id)) {
+      throw new Error('No tienes permiso para modificar este registro');
+    }
 
-    const empresa_id = current.empresa_id;
+    empresa_id = current.empresa_id;
     const maquinaIdChanged = data.maquina_id !== undefined && Number(data.maquina_id) !== current.maquina_id;
     const wasCompleted = current.estado === 'completado';
     const becomingCompleted = data.estado === 'completado';
@@ -198,9 +200,12 @@ class ProduccionInformativaRepository {
     return { id, ...data };
   }
 
-  async delete(id) {
+  async delete(id, empresa_id) {
     const current = await this.findById(id);
     if (!current) throw new Error('Registro no encontrado');
+    if (empresa_id && Number(current.empresa_id) !== Number(empresa_id)) {
+      throw new Error('No tienes permiso para eliminar este registro');
+    }
 
     const [result] = await pool.execute('DELETE FROM produccion_informativa WHERE id = ?', [id]);
 

@@ -52,6 +52,20 @@ function verifyToken(req, res, next) {
 
     // Adjuntar datos del usuario al request
     req.user = decoded;
+
+    // Contexto de empresa explícito para usuarios admin (multi-empresa):
+    // el frontend indica el panel activo vía headers x-empresa-id / x-empresa.
+    if (decoded?.rol === 'admin') {
+      const empresaHeader = req.header('x-empresa-id');
+      if (empresaHeader && Number.isInteger(Number(empresaHeader)) && Number(empresaHeader) > 0) {
+        req.user = { ...req.user, empresa_id: Number(empresaHeader) };
+        const empresaName = req.header('x-empresa');
+        if (empresaName) {
+          req.user = { ...req.user, empresa: empresaName };
+        }
+      }
+    }
+
     next();
   } catch (error) {
     if (error.name === 'JsonWebTokenError') {

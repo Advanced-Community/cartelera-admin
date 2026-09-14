@@ -12,7 +12,6 @@ const produccionInformativaRepository = require('../repositories/produccion_info
 const resumenExcelRepository = require('../repositories/resumen_excel.repository');
 const totalesParadasRepository = require('../repositories/totales_paradas.repository');
 const metasParadaRepository = require('../repositories/metas_parada.repository');
-const personalTurnoRepository = require('../repositories/personal_turno.repository');
 const morrocelInformacionRepository = require('../repositories/morrocel_informacion.repository');
 const morrocelProduccionInformativaRepository = require('../repositories/morrocel_produccion_informativa.repository');
 const morrocelTrabajosRepository = require('../repositories/morrocel_trabajos.repository');
@@ -343,20 +342,6 @@ router.get('/morrocel/dashboard', async (req, res, next) => {
         lastSync: new Date().toISOString(),
       },
     });
-  } catch (error) {
-    next(error);
-  }
-});
-
-/**
- * GET /api/public/personal-turno?empresa_id=3&fecha=2026-08-11
- * Retorna el personal activo de turno para la cartelera.
- */
-router.get('/personal-turno', async (req, res, next) => {
-  try {
-    const empresa_id = Number(req.query.empresa_id) || 2;
-    const data = await personalTurnoRepository.findAllActive(empresa_id, req.query.fecha);
-    res.json({ success: true, data });
   } catch (error) {
     next(error);
   }

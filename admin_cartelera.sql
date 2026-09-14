@@ -829,29 +829,6 @@ INSERT INTO `paradas_trabajo` (`id`, `trabajo_id`, `motivo_id`, `minutos`, `crea
 -- --------------------------------------------------------
 
 --
--- Estructura de tabla para la tabla `personal_turno`
---
-
-CREATE TABLE `personal_turno` (
-  `id` int(11) NOT NULL,
-  `empresa_id` int(11) NOT NULL,
-  `maquina_id` int(11) DEFAULT NULL,
-  `nombre` varchar(100) NOT NULL,
-  `cargo` varchar(100) DEFAULT NULL,
-  `turno_id` int(11) DEFAULT NULL,
-  `fecha` date NOT NULL DEFAULT curdate(),
-  `activo` tinyint(1) NOT NULL DEFAULT 1,
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
-  `updated_at` timestamp NULL DEFAULT NULL ON UPDATE current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
---
--- Volcado de datos para la tabla `personal_turno`
---
-
--- --------------------------------------------------------
-
---
 -- Estructura de tabla para la tabla `produccion_informativa`
 --
 
@@ -1552,15 +1529,6 @@ ALTER TABLE `paradas_trabajo`
   ADD KEY `uk_parada_trabajo_motivo` (`trabajo_id`,`motivo_id`);
 
 --
--- Indices de la tabla `personal_turno`
---
-ALTER TABLE `personal_turno`
-  ADD PRIMARY KEY (`id`),
-  ADD KEY `fk_personal_turno_empresa` (`empresa_id`),
-  ADD KEY `fk_personal_turno_maquina` (`maquina_id`),
-  ADD KEY `fk_personal_turno_turno` (`turno_id`);
-
---
 -- Indices de la tabla `produccion_informativa`
 --
 ALTER TABLE `produccion_informativa`
@@ -1721,12 +1689,6 @@ ALTER TABLE `paradas_trabajo`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=8861;
 
 --
--- AUTO_INCREMENT de la tabla `personal_turno`
---
-ALTER TABLE `personal_turno`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
-
---
 -- AUTO_INCREMENT de la tabla `produccion_informativa`
 --
 ALTER TABLE `produccion_informativa`
@@ -1821,14 +1783,6 @@ ALTER TABLE `maquinas`
 ALTER TABLE `paradas_trabajo`
   ADD CONSTRAINT `fk_pt_motivo` FOREIGN KEY (`motivo_id`) REFERENCES `motivos_parada` (`id`),
   ADD CONSTRAINT `fk_pt_trabajo` FOREIGN KEY (`trabajo_id`) REFERENCES `trabajos` (`id`);
-
---
--- Filtros para la tabla `personal_turno`
---
-ALTER TABLE `personal_turno`
-  ADD CONSTRAINT `fk_personal_turno_empresa` FOREIGN KEY (`empresa_id`) REFERENCES `empresas` (`id`) ON DELETE CASCADE,
-  ADD CONSTRAINT `fk_personal_turno_maquina` FOREIGN KEY (`maquina_id`) REFERENCES `maquinas` (`id`) ON DELETE SET NULL,
-  ADD CONSTRAINT `fk_personal_turno_turno` FOREIGN KEY (`turno_id`) REFERENCES `turnos` (`id`) ON DELETE SET NULL;
 
 --
 -- Filtros para la tabla `produccion_informativa`

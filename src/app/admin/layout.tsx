@@ -6,18 +6,20 @@ import Image from "next/image";
 import { Manrope } from "next/font/google";
 import { Sidebar } from "@/components/sidebar";
 import { useAuth } from "@/components/auth-provider";
+import { CompanyProvider, useCompany } from "@/contexts/company-context";
 
 const manrope = Manrope({ subsets: ["latin"] });
+const backgrounds = ["/OLYMPIA.png", "/novoflex.png"];
 
-export default function AdminLayout({
+function AdminLayoutInner({
   children,
 }: {
   children: React.ReactNode;
 }) {
   const { isAuthenticated, isLoading, user } = useAuth();
+  const { selectedCompany, isAdmin } = useCompany();
   const router = useRouter();
   const [bgIndex, setBgIndex] = useState(0);
-  const backgrounds = ["/OLYMPIA.png", "/novoflex.png"];
   const [themeClass, setThemeClass] = useState("");
 
   useEffect(() => {
@@ -27,20 +29,29 @@ export default function AdminLayout({
     }
   }, [isLoading, isAuthenticated, router]);
 
+  // Dynamic theme based on selected company (admin) or user's company
   useEffect(() => {
-    if (user) {
+    if (isAdmin) {
+      if (selectedCompany === "morrocel") {
+        setThemeClass("theme-morrocel");
+      } else {
+        setThemeClass("theme-curex");
+      }
+    } else if (user) {
       if (user.empresa?.toLowerCase().includes("morrocel")) {
         setThemeClass("theme-morrocel");
-      } else if (user.empresa?.toLowerCase().includes("curex")) {
+      } else {
         setThemeClass("theme-curex");
       }
     }
+  }, [user, selectedCompany, isAdmin]);
 
+  useEffect(() => {
     const interval = setInterval(() => {
       setBgIndex((prev) => (prev + 1) % backgrounds.length);
     }, 60000);
     return () => clearInterval(interval);
-  }, [user]);
+  }, []);
 
   if (isLoading) {
     return (
@@ -83,5 +94,17 @@ export default function AdminLayout({
         </div>
       </main>
     </div>
+  );
+}
+
+export default function AdminLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return (
+    <CompanyProvider>
+      <AdminLayoutInner>{children}</AdminLayoutInner>
+    </CompanyProvider>
   );
 }

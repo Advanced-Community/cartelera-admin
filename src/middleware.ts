@@ -3,12 +3,12 @@ import type { NextRequest } from "next/server";
 
 const routeRoles: Record<string, string[]> = {
   "/admin": ["admin", "editor", "operador", "visor"],
+  "/admin/tvs": ["admin", "editor", "operador", "visor"],
   "/admin/production": ["admin", "editor", "operador"],
   "/admin/informations": ["admin", "editor", "visor"],
   "/admin/produccion-informativa": ["admin", "editor", "visor"],
   "/admin/catalogs": ["admin"],
   "/admin/usuarios": ["admin"],
-  "/admin/logs": ["admin", "visor"],
   "/admin/settings": ["admin", "editor", "visor"],
 };
 
@@ -37,6 +37,11 @@ export function middleware(request: NextRequest) {
 
     const payload = decodeJwtPayload(token);
     const userRole = payload?.rol as string | undefined;
+
+    // Admin can access all routes including morrocel
+    if (userRole === "admin") {
+      return NextResponse.next();
+    }
 
     if (userRole) {
       const matchedRoute = Object.keys(routeRoles).find(

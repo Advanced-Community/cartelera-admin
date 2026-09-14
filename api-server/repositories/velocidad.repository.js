@@ -39,7 +39,7 @@ class VelocidadRepository {
     }
   }
 
-  async findAll({ maquina_id, fecha_inicio, fecha_fin } = {}) {
+  async findAll({ maquina_id, fecha_inicio, fecha_fin, empresa_id } = {}) {
     let query = `
       SELECT
         v.id, v.fecha, v.velocidad_teorica_mlmin, v.velocidad_real_mlmin,
@@ -58,6 +58,7 @@ class VelocidadRepository {
     if (maquina_id)   { query += ' AND v.maquina_id = ?'; params.push(maquina_id); }
     if (fecha_inicio) { query += ' AND v.fecha >= ?';     params.push(fecha_inicio); }
     if (fecha_fin)    { query += ' AND v.fecha <= ?';     params.push(fecha_fin); }
+    if (empresa_id)   { query += ' AND m.empresa_id = ?'; params.push(empresa_id); }
     query += ' ORDER BY v.fecha DESC, v.created_at DESC';
 
     const [rows] = await pool.execute(query, params);

@@ -323,9 +323,9 @@ class MorrocelExcelParser {
           cliente: texto(row[COLS.CLIENTE]),
           producto: texto(row[COLS.PRODUCTO]),
           metros_producidos:
-            num(row[colsLayout.M_ENTRADA ?? colsLayout.M_SALIDA]) ||
-            num(row[colsLayout.M_PT]) ||
-            null,
+            proceso === 'LAMINACION'
+              ? (num(row[colsLayout.M_PT]) || num(row[colsLayout.M_ENTRADA]) || null)
+              : (num(row[colsLayout.M_SALIDA]) || null),
           kg_producidos:
             num(row[colsLayout.KG_ENTRADA ?? colsLayout.KG_SALIDA]) ||
             num(row[colsLayout.KG_PT]) ||

@@ -18,50 +18,27 @@ function buildMetas(metasParada, maquinaId) {
   return map;
 }
 
-function DesperdicioCard({ label, pct, limit, rawValue, unit }) {
-  const pctNum = Number(pct);
-  const isOverLimit = pctNum > limit;
-  const barPct = Math.min(pctNum, 100);
-  const barColor = isOverLimit ? '#ef4444' : '#22c55e';
-
+function DesperdicioCard({ label, rawValue, unit }) {
   return (
     <motion.div
-      animate={isOverLimit ? { borderColor: ['rgba(239,68,68,0.5)', 'rgba(239,68,68,0.8)', 'rgba(239,68,68,0.5)'] } : {}}
-      transition={isOverLimit ? { duration: 2, repeat: Infinity, ease: 'easeInOut' } : {}}
       className="tv-kpi tv-kpi--neutral"
       style={{
         display: 'flex', flexDirection: 'column', gap: 4, padding: '10px 14px',
-        background: 'transparent', border: `1px solid ${isOverLimit ? 'rgba(239,68,68,0.5)' : 'var(--col-border)'}`,
+        background: 'transparent', border: '1px solid var(--col-border)',
       }}
     >
       <p style={{ fontSize: '12px', fontWeight: 800, letterSpacing: '0.08em', color: 'var(--col-text-muted)', margin: 0 }}>
         {label}
-        <span style={{ fontSize: '9px', fontWeight: 600, marginLeft: 6, opacity: 0.5, color: 'var(--col-text-muted)' }}>
-          (límite {limit}%)
-        </span>
       </p>
 
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
-        <p className="stat-number" style={{ fontSize: '34px', fontWeight: 900, color: 'var(--col-text-primary)', lineHeight: 1.1, margin: 0 }}>
-          {pctNum.toFixed(2)}%
+        <p className="stat-number" style={{ fontSize: '38px', fontWeight: 900, color: 'var(--col-text-primary)', lineHeight: 1.1, margin: 0 }}>
+          {rawValue}
         </p>
         <span style={{ fontSize: '14px', fontWeight: 700, color: 'var(--col-text-muted)', fontFamily: 'var(--font-mono)' }}>
-          {rawValue} {unit}
+          {unit}
         </span>
       </div>
-
-      <div style={{ width: '100%', height: 6, borderRadius: 3, background: 'var(--col-gauge-track)', overflow: 'hidden' }}>
-        <motion.div
-          initial={{ width: 0 }}
-          animate={{ width: `${barPct}%` }}
-          transition={{ duration: 0.8, ease: 'easeOut' }}
-          style={{ height: '100%', borderRadius: 3, background: barColor, boxShadow: isOverLimit ? `0 0 8px ${barColor}` : 'none' }}
-        />
-      </div>
-
-      <span style={{ fontSize: '10px', fontWeight: 700, color: barColor }}>
-        {isOverLimit ? `▲ Excede ${limit}%` : '✓ OK'}
-      </span>
     </motion.div>
   );
 }
@@ -83,9 +60,15 @@ function TechKpi({ variant, label, value, unit, subtext }) {
   );
 }
 
-export default function SlideMorrocelGeneral({ data, isLoading, maquina, maquina_id }) {
+export default function SlideMorrocelGeneral({ data, isLoading, maquina, maquina_id, hideUnitBadge }) {
   const resumenRows = data?.resumen ?? [];
-  const paradas = data?.paradas ?? [];
+  // Solo separar por máquina cuando las filas traen maquina_id (totales_paradas del Excel).
+  // Las paradas crudas de la DB vienen agregadas por planta y sin maquina_id.
+  const rawParadas = data?.paradas ?? [];
+  const hasMachineIds = rawParadas.some((p) => p.maquina_id != null);
+  const paradas = maquina_id && hasMachineIds
+    ? rawParadas.filter((p) => Number(p.maquina_id) === Number(maquina_id))
+    : rawParadas;
   const metas = buildMetas(data?.metas_parada, maquina_id);
 
   const fallbackMonth = data?._fallbackMonth;
@@ -101,9 +84,6 @@ export default function SlideMorrocelGeneral({ data, isLoading, maquina, maquina
   const desperdicio = resumen || {};
   const totalDespMl = resumen ? Number(desperdicio.desperdicio_ml ?? 0) : resumenRows.reduce((a, r) => a + Number(r.desperdicio_ml ?? 0), 0);
   const totalDespKg = resumen ? Number(desperdicio.desperdicio_kg ?? 0) : resumenRows.reduce((a, r) => a + Number(r.desperdicio_kg ?? 0), 0);
-  const totalKg = resumen ? Number(resumen.total_kg ?? 0) : resumenRows.reduce((a, r) => a + Number(r.total_kg ?? 0), 0);
-  const pctMl = resumen ? Number(desperdicio.pct_ml ?? 0) : (totalMetros > 0 ? (totalDespMl / totalMetros * 100) : 0);
-  const pctKg = resumen ? Number(desperdicio.pct_kg ?? 0) : (totalKg > 0 ? (totalDespKg / totalKg * 100) : 0);
 
   const totalHorasParadas = paradas.reduce((a, p) => a + Number(p.total_horas ?? 0), 0);
 
@@ -124,7 +104,7 @@ export default function SlideMorrocelGeneral({ data, isLoading, maquina, maquina
 
   useEffect(() => {
     if (totalPages <= 1) return;
-    const interval = setInterval(() => setCurrentPage((p) => (p + 1) % totalPages), 25000);
+    const interval = setInterval(() => setCurrentPage((p) => (p + 1) % totalPages), 4000);
     return () => clearInterval(interval);
   }, [totalPages]);
 
@@ -151,17 +131,15 @@ export default function SlideMorrocelGeneral({ data, isLoading, maquina, maquina
       <div className="slide-general__kpis">
         <TechKpi label="METROS PRODUCIDOS" value={fmt(totalMetros)} unit="m" variant="primary" />
         <DesperdicioCard
-          label="DESP. (M/L)" pct={pctMl} limit={8}
-          rawValue={fmt(totalDespMl, 1)} unit="m/l"
+          label="DESP. (M/L)" rawValue={fmt(totalDespMl, 1)} unit="m/l"
         />
         <DesperdicioCard
-          label="DESP. KG" pct={pctKg} limit={8}
-          rawValue={fmt(totalDespKg, 1)} unit="KG"
+          label="DESP. KG" rawValue={fmt(totalDespKg, 1)} unit="KG"
         />
       </div>
 
       <section className="tv-panel-clean slide-general__chart">
-        {maquina && <div className="tv-unit-badge">MAQUINA: {maquina}</div>}
+        {maquina && !hideUnitBadge && <div className="tv-unit-badge">MAQUINA: {maquina}</div>}
 
         <header className="slide-general__chart-header">
           <h2>PARADAS</h2>

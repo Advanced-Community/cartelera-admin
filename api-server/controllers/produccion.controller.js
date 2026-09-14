@@ -46,7 +46,7 @@ class ProduccionController {
 
       // Emitir update en tiempo real
       try {
-        const summary = await produccionService.getSummaryByDate(null);
+        const summary = await produccionService.getSummaryByDate(null, null, req.user?.empresa_id);
         getIO().emit('production-update', summary);
       } catch (_) { /* no bloquear la respuesta si WS falla */ }
     } catch (error) {
@@ -85,7 +85,7 @@ class ProduccionController {
   async getSummaryToday(req, res, next) {
     try {
       const { fecha, maquina_id } = req.query;
-      const summary = await produccionService.getSummaryByDate(fecha, maquina_id);
+      const summary = await produccionService.getSummaryByDate(fecha, maquina_id, req.user?.empresa_id);
       res.status(HTTP_STATUS.OK).json({
         success: true,
         data: summary
@@ -98,7 +98,7 @@ class ProduccionController {
   async getSummaryMonth(req, res, next) {
     try {
       const { mes, maquina_id } = req.query; // YYYY-MM
-      const summary = await produccionService.getSummaryByMonth(mes, maquina_id);
+      const summary = await produccionService.getSummaryByMonth(mes, maquina_id, req.user?.empresa_id);
       res.status(HTTP_STATUS.OK).json({
         success: true,
         data: summary

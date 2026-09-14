@@ -71,7 +71,13 @@ class ProduccionRepository {
     return rows;
   }
 
-  async findById(id) {
+  async findById(id, empresa_id = null) {
+    const params = [id];
+    let empresaWhere = '';
+    if (empresa_id) {
+      empresaWhere = ' AND m.empresa_id = ?';
+      params.push(empresa_id);
+    }
     const [rows] = await pool.execute(`
       SELECT 
         t.id,
@@ -86,8 +92,19 @@ class ProduccionRepository {
       JOIN productos p ON t.producto_id = p.id
       JOIN clientes c ON p.cliente_id = c.id
       JOIN estados_trabajo et ON t.estado_id = et.id
-      WHERE t.id = ?
-    `, [id]);
+      WHERE t.id = ?${empresaWhere}
+    `, params);
+    return rows[0] || null;
+  }
+
+  /**
+   * Verifica que una máquina pertenezca a una empresa.
+   */
+  async getMaquinaEmpresa(maquina_id, empresa_id) {
+    const [rows] = await pool.execute(
+      'SELECT id FROM maquinas WHERE id = ? AND empresa_id = ?',
+      [maquina_id, empresa_id]
+    );
     return rows[0] || null;
   }
 
@@ -167,6 +184,27 @@ class ProduccionRepository {
       ]
     );
     return { id: result.insertId, ...data };
+  }
+
+  async update(id, data) {
+    const { cliente_id, producto_id, maquina_id, metros_producidos, fecha, estado_id, numero_pedido } = data;
+    await pool.execute(
+      `UPDATE trabajos
+       SET cliente_id = ?, producto_id = ?, maquina_id = ?, metros_producidos = ?,
+           fecha = ?, estado_id = ?, numero_pedido = ?
+       WHERE id = ?`,
+      [
+        cliente_id,
+        producto_id,
+        maquina_id,
+        metros_producidos || 0,
+        fecha,
+        estado_id || 1,
+        numero_pedido || `MANUAL-${Date.now()}`,
+        id
+      ]
+    );
+    return { id, ...data };
   }
 
   async delete(id) {

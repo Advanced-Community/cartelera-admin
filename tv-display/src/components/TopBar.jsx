@@ -1,11 +1,12 @@
 import React from 'react';
 import { Sun, Moon, Maximize, Minimize, Download, Factory } from 'lucide-react';
 
-export default function TopBar({ slides, current, onSelect, theme, toggleTheme, maquina, empresa, focusZone, focusedIndex, showFocusVisual }) {
+export default function TopBar({ slides, current, onSelect, theme, toggleTheme, maquina, empresa, empresa_id, focusZone, focusedIndex, showFocusVisual, superCartelera }) {
   const [isFullscreen, setIsFullscreen] = React.useState(false);
   const [deferredPrompt, setDeferredPrompt] = React.useState(null);
 
-  const isMorrocel = String(empresa || '').toLowerCase().includes('morrocel');
+  const isMorrocel = Number(empresa_id) === 1 ||
+    String(empresa || '').toLowerCase().includes('morrocel');
 
   React.useEffect(() => {
     const handleBeforeInstallPrompt = (e) => {
@@ -51,11 +52,14 @@ export default function TopBar({ slides, current, onSelect, theme, toggleTheme, 
   return (
     <header className="tv-topbar">
       <div className="tv-topbar__brand">
-        {isMorrocel ? (
-          <div className="tv-topbar__brand-morrocel">
-            <Factory size={20} color="var(--col-brand)" />
-            <span>MORROCEL</span>
+        {superCartelera ? (
+          <div className="tv-topbar__brand--both">
+            <img src="/logo-curex.png" alt="Curex" className="tv-topbar__logo" />
+            <span className="tv-topbar__brand-divider" />
+            <img src="/logo-morrocel.png" alt="MORROCEL" className="tv-topbar__logo tv-topbar__logo--morrocel" />
           </div>
+        ) : isMorrocel ? (
+          <img src="/logo-morrocel.png" alt="MORROCEL" className="tv-topbar__logo tv-topbar__logo--morrocel" />
         ) : (
           <img src="/logo-curex.png" alt="Curex" className="tv-topbar__logo" />
         )}

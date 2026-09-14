@@ -9,7 +9,7 @@ class VelocidadController {
   async getAll(req, res, next) {
     try {
       const { maquina_id, fecha_inicio, fecha_fin } = req.query;
-      const data = await velocidadService.getAll({ maquina_id, fecha_inicio, fecha_fin });
+      const data = await velocidadService.getAll({ maquina_id, fecha_inicio, fecha_fin, empresa_id: req.user?.empresa_id });
       res.status(HTTP_STATUS.OK).json({ success: true, data });
     } catch (error) { next(error); }
   }
@@ -17,7 +17,7 @@ class VelocidadController {
   async getResumenHoy(req, res, next) {
     try {
       const { maquina_id } = req.query;
-      const data = await velocidadService.getResumenHoy(maquina_id);
+      const data = await velocidadService.getResumenHoy(maquina_id, req.user?.empresa_id);
       res.status(HTTP_STATUS.OK).json({ success: true, data });
     } catch (error) { next(error); }
   }
@@ -25,14 +25,14 @@ class VelocidadController {
   async getSeriesHoy(req, res, next) {
     try {
       const { maquina_id } = req.query;
-      const data = await velocidadService.getSeriesHoy(maquina_id);
+      const data = await velocidadService.getSeriesHoy(maquina_id, req.user?.empresa_id);
       res.status(HTTP_STATUS.OK).json({ success: true, data });
     } catch (error) { next(error); }
   }
 
   async registrar(req, res, next) {
     try {
-      const data = await velocidadService.registrar(req.body);
+      const data = await velocidadService.registrar(req.body, req.user?.empresa_id);
       res.status(HTTP_STATUS.CREATED).json({
         success: true,
         message: 'Velocidad registrada exitosamente.',

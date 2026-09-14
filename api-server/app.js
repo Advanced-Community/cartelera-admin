@@ -24,7 +24,6 @@ const velocidadRoutes = require('./routes/velocidad.routes');
 const logsRoutes = require('./routes/logs.routes');
 const informacionRoutes = require('./routes/informacion.routes');
 const produccionInformativaRoutes = require('./routes/produccion_informativa.routes');
-const personalTurnoRoutes = require('./routes/personal_turno.routes');
 const morrocelInformacionRoutes = require('./routes/morrocel_informacion.routes');
 const morrocelProduccionInformativaRoutes = require('./routes/morrocel_produccion_informativa.routes');
 const morrocelCatalogosRoutes = require('./routes/morrocel_catalogos.routes');
@@ -42,7 +41,7 @@ const PORT       = process.env.PORT || 8000;
 app.use(cors({
   origin: '*', 
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'],
-  allowedHeaders: ['Content-Type', 'Authorization'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'x-empresa-id', 'x-empresa'],
   credentials: true,
 }));
 
@@ -86,7 +85,6 @@ app.use('/api/velocidad', velocidadRoutes);
 app.use('/api/logs', logsRoutes);
 app.use('/api/informacion', informacionRoutes);
 app.use('/api/produccion-informativa', produccionInformativaRoutes);
-app.use('/api/personal-turno', personalTurnoRoutes);
 
 // Módulos MORROCEL (base de datos dedicada)
 app.use('/api/morrocel/informacion', morrocelInformacionRoutes);

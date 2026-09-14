@@ -327,8 +327,8 @@ class TrabajosService {
     return await trabajosRepository.findAll(filters);
   }
 
-  async getById(id) {
-    const trabajo = await trabajosRepository.findById(id);
+async getById(id, empresa_id = null) {
+    const trabajo = await trabajosRepository.findById(id, empresa_id);
     if (!trabajo) throw new AppError('Trabajo no encontrado.', HTTP_STATUS.NOT_FOUND);
     return trabajo;
   }
@@ -360,8 +360,9 @@ class TrabajosService {
     }
   }
 
-  async update(id, data, usuario_id = null) {
+async update(id, data, usuario_id = null, empresa_id = null) {
     this._validate(data);
+    if (empresa_id) await this.getById(id, empresa_id);
     if (data.tiempo_total_min === undefined || data.tiempo_total_min === null) {
       data.tiempo_total_min = (data.tiempo_produccion_min || 0) + (data.tiempo_parada_total_min || 0);
     }
@@ -385,20 +386,22 @@ class TrabajosService {
     }
   }
 
-  async delete(id) {
-    const result = await trabajosRepository.delete(id);
+async delete(id, empresa_id = null) {
+    const result = await trabajosRepository.delete(id, empresa_id);
     if (result.affectedRows === 0) throw new AppError('Trabajo no encontrado.', HTTP_STATUS.NOT_FOUND);
     return { message: 'Trabajo eliminado.' };
   }
 
   /**
    * Importar desde archivo Excel — extrae trabajos, paradas, velocidad y desperdicio
-   * @param {Buffer} buffer      - Contenido del archivo .xlsx
+* @param {Buffer} buffer      - Contenido del archivo .xlsx
    * @param {string} maquinaNombre - 'OLYMPIA' o 'NOVOFLEX'
    * @param {boolean} preview    - Si true, retorna los datos sin guardar
+   * @param {number}  empresa_id - Empresa del usuario (limita la máquina destino)
    */
-  async importFromExcel(buffer, maquinaNombre, preview = false) {
+  async importFromExcel(buffer, maquinaNombre, preview = false, empresa_id = null) {
     const parser = new ExcelTrabajoParser(maquinaNombre);
+    if (empresa_id) await this._assertMaquinaEnEmpresa(parser.maquina_id, empresa_id);
     const rows = parser.readWorkbook(buffer);
     const startRow = parser.detectStartRow(rows);
     const paradasMap = parser.detectParadasSwap(rows, startRow);
@@ -520,8 +523,9 @@ class TrabajosService {
    * Importar SOLO los totales del resumen (NF= / OF=) desde el Excel.
    * No modifica la tabla trabajos — solo guarda en resumen_excel.
    */
-  async importTotales(buffer, maquinaNombre, preview = false) {
+async importTotales(buffer, maquinaNombre, preview = false, empresa_id = null) {
     const parser = new ExcelTrabajoParser(maquinaNombre);
+    if (empresa_id) await this._assertMaquinaEnEmpresa(parser.maquina_id, empresa_id);
     const rows = parser.readWorkbook(buffer);
     const summary = parser.readSummaryTotals(rows);
 
@@ -570,8 +574,9 @@ class TrabajosService {
    * Guardar totales mensuales manualmente (carga manual de totales).
    * También guarda metas_parada si se proporcionan (opcional).
    */
-  async saveTotales(data, usuario_id = null) {
+async saveTotales(data, usuario_id = null, empresa_id = null) {
     if (!data.maquina_id) throw new AppError('La máquina es obligatoria.', HTTP_STATUS.BAD_REQUEST);
+    if (empresa_id) await this._assertMaquinaEnEmpresa(Number(data.maquina_id), empresa_id);
 
     // Fallback: si mes viene vacío, usar el mes actual
     let mes = data.mes;
@@ -621,24 +626,25 @@ class TrabajosService {
     return { maquina_id: data.maquina_id, mes };
   }
 
-  /**
+/**
    * Obtener resumen_excel para una máquina y mes
    */
-  async getResumenTotales(maquina_id, mes) {
+  async getResumenTotales(maquina_id, mes, empresa_id = null) {
     const mId = maquina_id ? Number(maquina_id) : null;
     const targetMes = mes || new Date().toISOString().slice(0, 7);
 
     if (mId) {
+      if (empresa_id) await this._assertMaquinaEnEmpresa(mId, empresa_id);
       const resumen = await resumenExcelRepository.findByMaquinaYMes(mId, targetMes);
       const paradas = await totalesParadasRepository.findByMaquinaYMes(mId, targetMes);
       if (resumen) resumen.paradas = paradas;
       return resumen;
     }
 
-    const resumenes = await resumenExcelRepository.findUltimos(2);
+    const resumenes = await resumenExcelRepository.findUltimos(2, empresa_id);
     if (resumenes.length > 0) {
       const meses = [...new Set(resumenes.map(r => r.mes))];
-      const todasParadas = await totalesParadasRepository.findByMes(meses[0]);
+      const todasParadas = await totalesParadasRepository.findByMes(meses[0], empresa_id);
       const paradasPorMaquina = {};
       for (const p of todasParadas) {
         if (!paradasPorMaquina[p.maquina_id]) paradasPorMaquina[p.maquina_id] = [];
@@ -653,8 +659,8 @@ class TrabajosService {
   /**
    * Exportar Excel con resumen mensual y totales paradas
    */
-  async exportResumenExcel(filters) {
-    const { maquina_id, fecha_inicio, fecha_fin } = filters;
+async exportResumenExcel(filters) {
+    const { maquina_id, fecha_inicio, fecha_fin, empresa_id } = filters;
 
     const hoy = new Date();
     const mesActual = hoy.getFullYear() + '-' + String(hoy.getMonth() + 1).padStart(2, '0');
@@ -665,7 +671,11 @@ class TrabajosService {
     const fInicio = fecha_inicio || defaultInicio;
     const fFin = fecha_fin || defaultFin;
 
-    const maquinaIds = maquina_id ? [Number(maquina_id)] : [1, 2];
+    let maquinaIds = maquina_id ? [Number(maquina_id)] : [1, 2];
+    if (empresa_id) {
+      if (maquina_id) await this._assertMaquinaEnEmpresa(Number(maquina_id), empresa_id);
+      else maquinaIds = await trabajosRepository.getMaquinasByEmpresa(empresa_id);
+    }
     const mapaMaquinas = { 1: 'OLYMPIA', 2: 'NOVOFLEX' };
 
     const startDate = new Date(fInicio + 'T00:00:00');
@@ -934,7 +944,14 @@ class TrabajosService {
     return reporte;
   }
 
-  // ── Métodos privados ────────────────────────────────────────────────────────
+// ── Métodos privados ────────────────────────────────────────────────────────
+
+  async _assertMaquinaEnEmpresa(maquina_id, empresa_id) {
+    const maquinas = await trabajosRepository.getMaquinasByEmpresa(empresa_id);
+    if (!maquinas.includes(Number(maquina_id))) {
+      throw new AppError('La máquina no pertenece a la empresa del usuario.', HTTP_STATUS.FORBIDDEN);
+    }
+  }
 
   _validate(data) {
     if (!data.maquina_id) throw new AppError('La máquina es obligatoria.', HTTP_STATUS.BAD_REQUEST);

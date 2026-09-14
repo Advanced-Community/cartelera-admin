@@ -46,6 +46,26 @@ class UsuariosRepository {
   }
 
   /**
+   * Obtiene los usuarios de una empresa específica (sin password).
+   * @param {number} empresa_id
+   * @returns {Promise<Array>}
+   */
+  async findByEmpresa(empresa_id) {
+    const [rows] = await pool.execute(
+      `SELECT u.id, u.nombre, u.apellido, u.correo, 
+              e.nombre as empresa, d.nombre as departamento, r.nombre as rol, 
+              u.empresa_id, u.departamento_id, u.rol_id 
+       FROM usuarios u
+       JOIN empresas e ON u.empresa_id = e.id
+       JOIN departamentos d ON u.departamento_id = d.id
+       JOIN roles r ON u.rol_id = r.id
+       WHERE u.empresa_id = ?`,
+      [empresa_id]
+    );
+    return rows;
+  }
+
+  /**
    * Busca un usuario por su ID.
    * @param {number} id
    * @returns {Promise<Object|null>}

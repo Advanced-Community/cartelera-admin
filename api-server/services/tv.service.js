@@ -81,6 +81,37 @@ class TvService {
     await this.getById(id, empresaNombre); // Valida existencia
     return await tvRepository.delete(id, empresa_id);
   }
+
+  /**
+   * Admin-only: update any TV without empresa restriction
+   */
+  async updateForAdmin(id, data) {
+    const tv = await tvRepository.findById(id);
+    if (!tv) throw new AppError('TV no encontrada.', HTTP_STATUS.NOT_FOUND);
+
+    if (data.ip_address && data.ip_address !== tv.ip_address) {
+      const existeTv = await tvRepository.findByIp(data.ip_address, tv.empresa_id);
+      if (existeTv) {
+        throw new AppError('La nueva dirección IP ya está en uso por otra TV.', HTTP_STATUS.CONFLICT);
+      }
+    }
+
+    if (data.departamento) {
+      data.departamento_id = await usuariosRepository.findOrCreateDepartamento(data.departamento);
+    }
+
+    await tvRepository.updateAdmin(id, { ...data, empresa_id: data?.empresa_id || tv.empresa_id });
+    const tvActualizada = await tvRepository.findById(id);
+
+    const { notifyTvUpdate } = require('../socket');
+    notifyTvUpdate(tvActualizada.uid, {
+      empresa_id: tvActualizada.empresa_id,
+      maquina_id: tvActualizada.maquina_id,
+      maquina_nombre: tvActualizada.maquina_nombre
+    });
+
+    return tvActualizada;
+  }
 }
 
 module.exports = new TvService();

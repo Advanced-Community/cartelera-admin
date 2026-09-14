@@ -114,7 +114,7 @@ export function SocketProvider({ children }) {
     /* ─ Domain events ─ */
     const EVENTS = [
       'production-update', 'parada-update', 'velocidad-update', 'info-update',
-      'produccion-info-update', 'personal-turno-update',
+      'produccion-info-update',
       'morrocel-info-update', 'morrocel-produccion-info-update',
       'morrocel-produccion-data-update'
     ];

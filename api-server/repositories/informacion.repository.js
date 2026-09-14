@@ -27,13 +27,13 @@ class InformacionRepository {
     return row;
   }
 
-  async create(data) {
+  async create(data, empresa_id) {
     const [result] = await pool.execute(
       `INSERT INTO informacion_diaria 
        (empresa_id, titulo, contenido, prioridad, fecha_publicacion, fecha_expiracion, activo) 
        VALUES (?, ?, ?, ?, ?, ?, ?)`,
       [
-        data.empresa_id || 2,
+        empresa_id,
         data.titulo || '',
         data.contenido || '',
         data.prioridad || 'baja',
@@ -45,9 +45,12 @@ class InformacionRepository {
     return { id: result.insertId, ...data };
   }
 
-  async update(id, data) {
+  async update(id, data, empresa_id) {
     const current = await this.findById(id);
     if (!current) throw new Error('Información no encontrada');
+    if (empresa_id && Number(current.empresa_id) !== Number(empresa_id)) {
+      throw new Error('No tienes permiso para modificar esta información');
+    }
 
     await pool.execute(
       `UPDATE informacion_diaria 
@@ -66,8 +69,17 @@ class InformacionRepository {
     return { id, ...data };
   }
 
-  async delete(id) {
-    const [result] = await pool.execute('DELETE FROM informacion_diaria WHERE id = ?', [id]);
+  async delete(id, empresa_id) {
+    const params = [id];
+    let empresaWhere = '';
+    if (empresa_id) {
+      empresaWhere = ' AND empresa_id = ?';
+      params.push(empresa_id);
+    }
+    const [result] = await pool.execute(
+      `DELETE FROM informacion_diaria WHERE id = ?${empresaWhere}`,
+      params
+    );
     return result;
   }
 }

@@ -12,6 +12,7 @@ export const metadata: Metadata = {
 
 import { ThemeProvider } from "@/components/theme-provider";
 import { AuthProvider } from "@/components/auth-provider";
+import "@/lib/api-fetch";
 
 export default function RootLayout({
   children,

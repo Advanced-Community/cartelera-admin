@@ -3,47 +3,59 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  Home,
   LayoutDashboard,
   ClipboardList,
   Settings,
-  Database,
   LogOut,
-  Activity,
   ShieldCheck,
   Megaphone,
   User as UserIcon,
-  Users,
-  Clock,
-  Terminal,
-  Cpu,
-  PieChart,
   Factory,
+  Cpu,
   FileSpreadsheet
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
-import { API_BASE_URL } from "@/lib/api-config";
 import { useAuth } from "@/components/auth-provider";
-import { useEffect, useState } from "react";
+import { useCompany, type CompanyFilter } from "@/contexts/company-context";
 
-const allMenuItems = [
-  { name: "tv", href: "/admin", icon: LayoutDashboard, roles: ["admin", "editor", "operador", "visor"] },
-  { name: "Producción General", href: "/admin/production", icon: ClipboardList, roles: ["admin", "editor", "operador"] },
-  { name: "Información Diaria", href: "/admin/informations", icon: Megaphone, roles: ["admin", "editor", "visor"] },
-  { name: "Producción Informativa", href: "/admin/produccion-informativa", icon: ClipboardList, roles: ["admin", "editor", "visor"] },
-  { name: "Personal de Turno", href: "/admin/personal-turno", icon: Users, roles: ["admin", "editor", "visor"] },
-  { name: "Usuarios", href: "/admin/usuarios", icon: ShieldCheck, roles: ["admin"] },
-  { name: "Historial", href: "/admin/logs", icon: Activity, roles: ["admin", "visor"] },
-  { name: "Ajustes", href: "/admin/settings", icon: Settings, roles: ["admin", "editor", "visor"] },
+interface MenuItem {
+  name: string;
+  href: string;
+  icon: typeof LayoutDashboard;
+  roles: string[];
+  companies: CompanyFilter[]; // which companies show this item
+}
+
+const allMenuItems: MenuItem[] = [
+  { name: "Inicio", href: "/admin", icon: Home, roles: ["admin", "editor", "operador", "visor"], companies: ["curex"] },
+  { name: "TVs", href: "/admin/tvs", icon: LayoutDashboard, roles: ["admin", "editor", "operador", "visor"], companies: ["curex"] },
+  { name: "Producción General", href: "/admin/production", icon: ClipboardList, roles: ["admin", "editor", "operador"], companies: ["curex"] },
+  { name: "Información Diaria", href: "/admin/informations", icon: Megaphone, roles: ["admin", "editor", "visor"], companies: ["curex"] },
+  { name: "Producción Informativa", href: "/admin/produccion-informativa", icon: ClipboardList, roles: ["admin", "editor", "visor"], companies: ["curex"] },
+  { name: "Usuarios", href: "/admin/usuarios", icon: ShieldCheck, roles: ["admin"], companies: ["curex"] },
+  { name: "Ajustes", href: "/admin/settings", icon: Settings, roles: ["admin", "editor", "visor"], companies: ["curex"] },
 ];
 
-const morrocelMenuItems = [
-  { name: "Inicio", href: "/admin/morrocel", icon: LayoutDashboard, roles: ["admin", "editor", "operador", "visor"] },
-  { name: "Información Diaria", href: "/admin/morrocel/informacion", icon: Megaphone, roles: ["admin", "editor", "visor"] },
-  { name: "Producción Informativa", href: "/admin/morrocel/produccion-informativa", icon: ClipboardList, roles: ["admin", "editor", "visor"] },
-  { name: "Producción", href: "/admin/morrocel/trabajos", icon: FileSpreadsheet, roles: ["admin", "editor", "operador"] },
-  { name: "TVs", href: "/admin", icon: LayoutDashboard, roles: ["admin"] },
+const morrocelMenuItems: MenuItem[] = [
+  { name: "Inicio", href: "/admin/morrocel", icon: Home, roles: ["admin", "editor", "operador", "visor"], companies: ["morrocel"] },
+  { name: "TVs", href: "/admin/morrocel/tvs", icon: LayoutDashboard, roles: ["admin"], companies: ["morrocel"] },
+  { name: "Producción", href: "/admin/morrocel/trabajos", icon: FileSpreadsheet, roles: ["admin", "editor", "operador"], companies: ["morrocel"] },
+  { name: "Información Diaria", href: "/admin/morrocel/informacion", icon: Megaphone, roles: ["admin", "editor", "visor"], companies: ["morrocel"] },
+  { name: "Producción Informativa", href: "/admin/morrocel/produccion-informativa", icon: ClipboardList, roles: ["admin", "editor", "visor"], companies: ["morrocel"] },
+  { name: "Usuarios", href: "/admin/morrocel/usuarios", icon: ShieldCheck, roles: ["admin"], companies: ["morrocel"] },
+  { name: "Ajustes", href: "/admin/morrocel/settings", icon: Settings, roles: ["admin", "editor", "visor"], companies: ["morrocel"] },
 ];
+
+const companyLabels: Record<CompanyFilter, string> = {
+  curex: "CUREX",
+  morrocel: "MORROCEL",
+};
+
+const companyColors: Record<CompanyFilter, string> = {
+  curex: "text-orange-400 bg-orange-500/10 border-orange-500/20",
+  morrocel: "text-blue-400 bg-blue-500/10 border-blue-500/20",
+};
 
 const roleLabels: Record<string, string> = {
   admin: "ADMINISTRADOR",
@@ -55,29 +67,59 @@ const roleLabels: Record<string, string> = {
 export function Sidebar() {
   const pathname = usePathname();
   const { user, logout } = useAuth();
+  const { selectedCompany, setSelectedCompany, isAdmin } = useCompany();
 
-  const isMorrocel = user?.empresa?.toLowerCase().includes("morrocel");
-  const menuItems = (isMorrocel ? morrocelMenuItems : allMenuItems).filter((item) => item.roles.includes(user?.rol ?? ""));
+  // For admin: merge all items and filter by role + selected company
+  // For non-admin: show only their company's items
+  const menuItems = (() => {
+    if (isAdmin) {
+      const merged = [...allMenuItems, ...morrocelMenuItems];
+      return merged
+        .filter((item) => item.roles.includes(user?.rol ?? ""))
+        .filter((item) => item.companies.includes(selectedCompany));
+    }
+    // Non-admin: show only their company
+    const isMorrocel = user?.empresa?.toLowerCase().includes("morrocel");
+    const items = isMorrocel ? morrocelMenuItems : allMenuItems;
+    return items.filter((item) => item.roles.includes(user?.rol ?? ""));
+  })();
+
+  // Deduplicate items with the same name/href (safe guard)
+  const uniqueMenuItems = menuItems.reduce<MenuItem[]>((acc, item) => {
+    const existing = acc.find((a) => a.name === item.name && a.href === item.href);
+    if (!existing) acc.push(item);
+    return acc;
+  }, []);
+
+  const logoHref = isAdmin
+    ? "/admin"
+    : user?.empresa?.toLowerCase().includes("morrocel")
+    ? "/admin/morrocel"
+    : "/admin";
+
+  const empresaLabel = isAdmin
+    ? companyLabels[selectedCompany]
+    : user?.empresa?.toUpperCase() || "CARTELERA";
 
   return (
     <aside className="sidebar-dark-theme w-72 bg-zinc-950 border-r border-white/[0.03] flex flex-col h-screen sticky top-0 z-50 overflow-hidden">
       <div className="absolute inset-0 bg-gradient-to-b from-brand/5 via-transparent to-transparent pointer-events-none opacity-100" />
 
       <div className="p-8 relative">
-        <Link href={isMorrocel ? "/admin/morrocel" : "/admin/production"} className="flex items-center gap-4 group">
+        <Link href={logoHref} className="flex items-center gap-4 group">
           <div className="relative">
             <div className="w-11 h-11 bg-zinc-900/50 border border-zinc-800 rounded-xl flex items-center justify-center p-2 shadow-[0_0_15px_rgba(249,115,22,0.15)] group-hover:scale-105 transition-all duration-500">
-              {isMorrocel ? (
+              {user?.empresa?.toLowerCase().includes("morrocel") && !isAdmin ? (
                 <Factory className="text-brand" size={20} />
               ) : (
-                <img src="/logo-curex.png" alt="Curex Logo" className="w-full h-full object-contain" style={{ mixBlendMode: 'multiply' }} />
+                <img src="/logo-curex.png" alt="Logo" className="w-full h-full object-contain" style={{ mixBlendMode: 'multiply' }} />
               )}
             </div>
             <div className="absolute -top-1 -right-1 w-3 h-3 bg-green-500 border-2 border-zinc-950 rounded-full" />
           </div>
           <div>
             <h1 className="text-xl font-black tracking-tighter text-white group-hover:text-brand transition-colors leading-none">
-              {user?.empresa ? user.empresa.toUpperCase() : "CARTELERA"} <span className="text-brand">ADMIN</span>
+              {empresaLabel} <span className="text-brand">ADMIN</span>
             </h1>
             <p className="text-[7px] uppercase font-black tracking-[0.4em] text-zinc-500 mt-1.5 flex items-center gap-1.5">
               <Cpu size={8} /> SISTEMA CENTRAL v4.2
@@ -86,8 +128,30 @@ export function Sidebar() {
         </Link>
       </div>
 
+      {/* Company Selector — Admin Only */}
+      {isAdmin && (
+        <div className="px-4 pb-3">
+          <div className="flex gap-1 bg-zinc-900/80 p-1 rounded-xl border border-zinc-800/50">
+            {(["curex", "morrocel"] as CompanyFilter[]).map((company) => (
+              <button
+                key={company}
+                onClick={() => setSelectedCompany(company)}
+                className={cn(
+                  "flex-1 py-2 px-2 rounded-lg text-[8px] font-black uppercase tracking-widest transition-all duration-200 border",
+                  selectedCompany === company
+                    ? companyColors[company] + " border-current"
+                    : "text-zinc-600 hover:text-zinc-400 border-transparent"
+                )}
+              >
+                {companyLabels[company]}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       <nav className="flex-1 px-4 py-2 space-y-1 overflow-y-auto overflow-x-hidden transition-all duration-300 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden relative">
-        {menuItems.map((item) => {
+        {uniqueMenuItems.map((item) => {
           const Icon = item.icon;
           const isActive = pathname === item.href;
           return (
@@ -108,7 +172,7 @@ export function Sidebar() {
                 "transition-all duration-300",
                 isActive ? "text-brand scale-110 drop-shadow-[0_0_8px_rgba(184,115,51,0.3)]" : "group-hover:text-white"
               )} />
-              <span className="relative z-10">{item.name}</span>
+              <span className="relative z-10 flex-1">{item.name}</span>
             </Link>
           );
         })}
@@ -135,57 +199,5 @@ export function Sidebar() {
         </div>
       </div>
     </aside>
-  );
-}
-
-function RecentLogs() {
-  const [logs, setLogs] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  const fetchLogs = async () => {
-    try {
-      const res = await fetch(`${API_BASE_URL}/logs?limit=4`);
-      const data = await res.json();
-      if (Array.isArray(data)) setLogs(data);
-    } catch (err) {
-      console.error("Error fetching logs:", err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchLogs();
-    const interval = setInterval(fetchLogs, 30000);
-    return () => clearInterval(interval);
-  }, []);
-
-  if (loading) return <div className="space-y-3 px-1">{[1, 2, 3].map(i => <div key={i} className="h-10 animate-pulse bg-zinc-100 dark:bg-zinc-900/50 rounded-lg border border-zinc-200 dark:border-white/[0.02]" />)}</div>;
-  if (logs.length === 0) return <p className="text-[9px] text-zinc-400 italic px-2 font-mono">Buscando actividad...</p>;
-
-  return (
-    <div className="space-y-3.5 px-1">
-      {logs.map((log) => (
-        <div key={log.id} className="group relative pl-4 border-l-2 border-zinc-100 dark:border-zinc-900 hover:border-brand/40 transition-all duration-300">
-          <div className="flex items-center justify-between mb-1.5">
-            <span className={cn(
-              "text-[7px] font-black uppercase px-1.5 py-0.5 rounded-sm tracking-widest",
-              log.tipo === 'success' ? "bg-green-500/10 text-green-600 dark:text-green-500" :
-                log.tipo === 'warning' ? "bg-amber-500/10 text-amber-600 dark:text-amber-500" :
-                  log.tipo === 'error' ? "bg-red-500/10 text-red-600 dark:text-red-500" : "bg-brand/10 text-brand"
-            )}>
-              {log.accion}
-            </span>
-            <span className="text-[8px] font-mono text-zinc-400 dark:text-zinc-700 flex items-center gap-1.5">
-              <Clock className="w-2.5 h-2.5" />
-              {new Date(log.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
-            </span>
-          </div>
-          <p className="text-[10px] font-medium text-zinc-500 dark:text-zinc-500 group-hover:text-zinc-900 dark:group-hover:text-zinc-300 transition-colors leading-relaxed line-clamp-2">
-            {log.descripcion}
-          </p>
-        </div>
-      ))}
-    </div>
   );
 }

@@ -18,10 +18,15 @@ router.get('/', async (req, res, next) => {
   }
 });
 
-// Obtener todas las informaciones para una empresa específica
+// Obtener todas las informaciones para una empresa específica (solo la propia, admin puede consultar otras)
 router.get('/empresa/:empresa_id', async (req, res, next) => {
   try {
-    const infos = await informacionRepository.findAll(req.params.empresa_id);
+    const tokenEmpresaId = Number(req.user?.empresa_id);
+    const targetEmpresaId = Number(req.params.empresa_id);
+    if (req.user?.rol !== 'admin' && tokenEmpresaId !== targetEmpresaId) {
+      return res.status(403).json({ success: false, error: { message: 'Acceso denegado.' } });
+    }
+    const infos = await informacionRepository.findAll(targetEmpresaId);
     res.json({ success: true, data: infos });
   } catch (err) {
     next(err);
@@ -31,7 +36,7 @@ router.get('/empresa/:empresa_id', async (req, res, next) => {
 // Crear nueva informacion (admin, editor)
 router.post('/', authorize(ROLES.ADMIN, ROLES.EDITOR), async (req, res, next) => {
   try {
-    const newInfo = await informacionRepository.create(req.body);
+    const newInfo = await informacionRepository.create(req.body, Number(req.user?.empresa_id));
     res.status(201).json(newInfo);
 
     try {
@@ -45,7 +50,7 @@ router.post('/', authorize(ROLES.ADMIN, ROLES.EDITOR), async (req, res, next) =>
 // Actualizar informacion (admin, editor)
 router.put('/:id', authorize(ROLES.ADMIN, ROLES.EDITOR), async (req, res, next) => {
   try {
-    const updated = await informacionRepository.update(req.params.id, req.body);
+    const updated = await informacionRepository.update(req.params.id, req.body, Number(req.user?.empresa_id));
     res.json(updated);
 
     try {
@@ -59,7 +64,7 @@ router.put('/:id', authorize(ROLES.ADMIN, ROLES.EDITOR), async (req, res, next) 
 // Eliminar informacion (admin, editor)
 router.delete('/:id', authorize(ROLES.ADMIN, ROLES.EDITOR), async (req, res, next) => {
   try {
-    await informacionRepository.delete(req.params.id);
+    await informacionRepository.delete(req.params.id, Number(req.user?.empresa_id));
     res.json({ message: 'Información eliminada correctamente' });
 
     try {

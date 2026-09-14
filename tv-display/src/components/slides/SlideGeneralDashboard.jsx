@@ -82,7 +82,7 @@ function TechKpi({ variant, label, value, unit, subtext }) {
   );
 }
 
-export default function SlideGeneralDashboard({ data, isLoading, isMonthly, maquina, maquina_id }) {
+export default function SlideGeneralDashboard({ data, isLoading, isMonthly, maquina, maquina_id, hideUnitBadge }) {
   const paradaLimits = buildParadaLimits(data?.metas_parada);
   const allProduccion = data?.produccion ?? [];
 
@@ -135,7 +135,7 @@ export default function SlideGeneralDashboard({ data, isLoading, isMonthly, maqu
     if (totalPages <= 1) return;
     const interval = setInterval(() => {
       setCurrentPage((prev) => (prev + 1) % totalPages);
-    }, 25000);
+    }, 4000);
     return () => clearInterval(interval);
   }, [totalPages]);
 
@@ -198,7 +198,7 @@ export default function SlideGeneralDashboard({ data, isLoading, isMonthly, maqu
       </div>
 
       <section className="tv-panel-clean slide-general__chart">
-        {maquina && (
+        {maquina && !hideUnitBadge && (
           <div className="tv-unit-badge">MAQUINA: {maquina}</div>
         )}
 
