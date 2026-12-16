@@ -1,18 +1,15 @@
 /**
  * Configuración centralizada de la API para la Cartelera (TV Display).
- * Detecta automáticamente el hostname para evitar cambios manuales de IP.
+ * Prioriza VITE_API_URL; si no existe, usa el mismo host/protocolo con puerto 8000.
  */
 
 const getApiBaseUrl = () => {
-    // Si estamos en desarrollo y hay una variable de entorno, la usamos
-    if (import.meta.env.VITE_API_URL && import.meta.env.MODE === 'development') {
-        return import.meta.env.VITE_API_URL;
-    }
+    const envUrl = import.meta.env.VITE_API_URL?.trim();
+    if (envUrl) return envUrl.replace(/\/$/, '');
 
-    // Por defecto, usamos el hostname actual con el puerto del backend (8000)
     if (typeof window !== "undefined") {
-        const hostname = window.location.hostname;
-        return `http://${hostname}:8000`;
+        const { protocol, hostname } = window.location;
+        return `${protocol}//${hostname}:8000`;
     }
 
     return "http://localhost:8000";

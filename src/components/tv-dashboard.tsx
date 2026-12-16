@@ -784,7 +784,7 @@ export function TvDashboard() {
                 </div>
                 <div className="relative aspect-video w-full border border-brand/30 rounded-xl bg-black/40 overflow-hidden group">
                   <iframe
-                    src={`http://${typeof window !== 'undefined' ? window.location.hostname : 'localhost'}:5173/?preview_uid=${selectedTv.uid}&empresa_id=${currentUser?.empresa_id ?? ''}`}
+                    src={`${process.env.NEXT_PUBLIC_TV_URL?.replace(/\/$/, '') || (typeof window !== 'undefined' ? `${window.location.protocol}//${window.location.hostname}:5173` : 'http://localhost:5173')}/?preview_uid=${selectedTv.uid}&empresa_id=${currentUser?.empresa_id ?? ''}`}
                     className="w-[1280px] h-[720px] border-none origin-top-left"
                     style={{
                       transform: 'scale(0.245)', // Ajustado para un panel de aprox 315px
