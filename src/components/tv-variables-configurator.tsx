@@ -58,6 +58,8 @@ import { cn } from "@/lib/utils";
 
 import { API_BASE_URL } from "@/lib/api-config";
 
+import { Skeleton } from "@/components/ui/skeleton";
+
 import {
   TvPreview,
   type MantenimientoBundle,
@@ -2267,17 +2269,46 @@ export function TvVariablesConfigurator() {
 
     return (
 
-      <Card className="p-10 flex items-center justify-center gap-3 bg-white dark:bg-zinc-900/40 border-zinc-200 dark:border-white/[0.05] rounded-2xl">
+      <div className="space-y-6 animate-pulse">
 
-        <Loader2 size={18} className="animate-spin text-brand" />
+        <Card className="p-6 bg-white dark:bg-zinc-900/40 border-zinc-200 dark:border-white/[0.05] rounded-2xl space-y-5">
 
-        <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+          <div className="flex flex-col lg:flex-row lg:items-end gap-4">
 
+            <div className="flex-1 space-y-2">
+              <Skeleton className="h-3 w-40" />
+              <Skeleton className="h-11 w-full rounded-lg" />
+            </div>
+            <div className="space-y-2 w-full lg:w-56">
+              <Skeleton className="h-3 w-32" />
+              <Skeleton className="h-11 w-full rounded-lg" />
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-4 pt-2">
+            <Skeleton className="h-10 w-36 rounded-lg" />
+            <Skeleton className="h-10 w-44 rounded-lg" />
+            <Skeleton className="h-10 w-32 rounded-lg" />
+          </div>
+        </Card>
+
+        <Card className="p-6 bg-white dark:bg-zinc-900/40 border-zinc-200 dark:border-white/[0.05] rounded-2xl space-y-4">
+          <Skeleton className="h-3 w-48" />
+          {Array.from({ length: 8 }).map((_, i) => (
+            <div key={i} className="flex items-center gap-3 p-3 rounded-lg bg-muted/20 border border-border">
+              <Skeleton className="w-4 h-4 rounded" />
+              <Skeleton className="h-4 w-56" />
+              <Skeleton className="h-4 w-24 ml-auto" />
+              <Skeleton className="h-4 w-16" />
+              <Skeleton className="h-4 w-16" />
+            </div>
+          ))}
+        </Card>
+
+        <p className="text-center text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground">
           Cargando variables de mantenimiento...
-
-        </span>
-
-      </Card>
+        </p>
+      </div>
 
     );
 

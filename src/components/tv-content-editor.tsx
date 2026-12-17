@@ -19,6 +19,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { API_BASE_URL } from "@/lib/api-config";
@@ -335,9 +336,32 @@ export function TvContentEditor() {
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center py-32 gap-6">
-        <div className="w-16 h-16 border-4 border-brand/20 border-t-brand rounded-full animate-spin" />
-        <p className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.5em]">Cargando catálogo...</p>
+      <div className="max-w-7xl mx-auto space-y-8 pb-16 animate-pulse">
+        <div className="bg-white dark:bg-zinc-950 p-8 rounded-2xl border border-zinc-200 dark:border-white/[0.05] flex items-center gap-6">
+          <Skeleton className="w-14 h-14 rounded-2xl" />
+          <div className="space-y-3">
+            <Skeleton className="h-7 w-64" />
+            <Skeleton className="h-3 w-96 max-w-full" />
+          </div>
+        </div>
+        <Card className="p-6 rounded-2xl space-y-5">
+          <Skeleton className="h-3 w-40" />
+          <Skeleton className="h-11 w-full rounded-lg" />
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <Skeleton key={i} className="h-24 rounded-xl" />
+            ))}
+          </div>
+        </Card>
+        <Card className="p-6 rounded-2xl space-y-4">
+          <Skeleton className="h-3 w-48" />
+          {Array.from({ length: 4 }).map((_, i) => (
+            <Skeleton key={i} className="h-16 w-full rounded-lg" />
+          ))}
+        </Card>
+        <p className="text-center text-[10px] font-black uppercase tracking-[0.5em] text-muted-foreground">
+          Cargando catálogo...
+        </p>
       </div>
     );
   }

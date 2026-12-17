@@ -27,6 +27,7 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { API_BASE_URL } from "@/lib/api-config";
 import { useAuth } from "@/components/auth-provider";
+import { Skeleton } from "@/components/ui/skeleton";
 
 interface Machine {
   id: number;
@@ -387,7 +388,17 @@ export function TvDashboard() {
           {isLoading ? (
             Array.from({ length: 3 }).map((_, i) => (
               <div key={i} className="animate-pulse">
-                <div className="bg-card border border-border rounded-[1.8rem] h-[140px]" />
+                <div className="bg-card border border-border rounded-[1.8rem] h-[140px] p-5 flex gap-5">
+                  <div className="flex flex-col items-center gap-2 shrink-0">
+                    <Skeleton className="w-12 h-12 rounded-2xl" />
+                    <Skeleton className="w-2 h-2 rounded-full" />
+                  </div>
+                  <div className="flex-1 space-y-3 py-1">
+                    <Skeleton className="h-4 w-2/3" />
+                    <Skeleton className="h-3 w-1/2" />
+                    <Skeleton className="h-2 w-1/3" />
+                  </div>
+                </div>
                 <div className="mx-auto w-16 h-2 bg-card border border-border rounded-b-lg -mt-px" />
               </div>
             ))

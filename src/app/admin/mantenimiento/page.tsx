@@ -10,12 +10,12 @@ import {
   Clock,
   AlertTriangle,
   CheckCircle2,
-  Loader2,
   ArrowUpRight,
   Activity,
   HardHat,
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import { API_BASE_URL } from "@/lib/api-config";
 import { cn } from "@/lib/utils";
 
@@ -96,9 +96,64 @@ export default function MantenimientoHomePage() {
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center py-32 gap-6">
-        <Loader2 size={44} className="animate-spin text-brand" />
-        <p className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.5em]">Consultando KPIs...</p>
+      <div className="space-y-10 pb-20 animate-pulse">
+        <div className="border border-zinc-200/5 dark:border-white/[0.04] bg-zinc-100/50 dark:bg-zinc-900/30 p-5 rounded-lg space-y-3">
+          <Skeleton className="h-8 w-64" />
+          <Skeleton className="h-4 w-40" />
+          <Skeleton className="h-3 w-96 max-w-full" />
+        </div>
+
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <Card key={i} className="p-6 rounded-2xl space-y-4">
+              <Skeleton className="w-10 h-10 rounded-xl" />
+              <Skeleton className="h-8 w-20" />
+              <Skeleton className="h-3 w-28" />
+            </Card>
+          ))}
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <Card className="lg:col-span-1 p-7 rounded-2xl space-y-5">
+            <Skeleton className="h-3 w-40" />
+            <Skeleton className="h-10 w-24" />
+            <Skeleton className="h-2 w-full rounded-full" />
+            <Skeleton className="h-2 w-full rounded-full" />
+          </Card>
+          <Card className="lg:col-span-2 p-7 rounded-2xl space-y-4">
+            <Skeleton className="h-3 w-48" />
+            {Array.from({ length: 6 }).map((_, i) => (
+              <div key={i} className="space-y-2">
+                <div className="flex justify-between">
+                  <Skeleton className="h-3 w-40" />
+                  <Skeleton className="h-3 w-8" />
+                </div>
+                <Skeleton className="h-1.5 w-full rounded-full" />
+              </div>
+            ))}
+          </Card>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {[0, 1].map((i) => (
+            <Card key={i} className="p-7 rounded-2xl space-y-4">
+              <Skeleton className="h-3 w-44" />
+              {Array.from({ length: 5 }).map((_, j) => (
+                <Skeleton key={j} className="h-14 w-full rounded-lg" />
+              ))}
+            </Card>
+          ))}
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <Skeleton key={i} className="h-32 rounded-2xl" />
+          ))}
+        </div>
+
+        <p className="text-center text-[10px] font-black uppercase tracking-[0.5em] text-muted-foreground">
+          Consultando KPIs...
+        </p>
       </div>
     );
   }

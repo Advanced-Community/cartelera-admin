@@ -246,7 +246,7 @@ class TvRepository {
         SELECT t.id, t.maquina_id, t.empresa_id, t.slides_config, t.slide_duration_ms, e.nombre as empresa_nombre 
         FROM tvs t
         LEFT JOIN empresas e ON t.empresa_id = e.id
-        WHERE t.ip_address = ? AND (t.uid IS NULL OR t.uid = '' OR t.uid = 'null')
+        WHERE t.ip_address = ?
         LIMIT 1
       `, [ip_address]);
       
@@ -285,7 +285,7 @@ class TvRepository {
         [uid, targetEmpresaId, departamento_id || 1, informacion || 'TV AUTO-REGISTRADA', ip_address || null, estado_conexion || 'offline']
       );
       const empresaNombre = await this._resolveEmpresaNombre(targetEmpresaId);
-      return { id: result.insertId, uid, status: 'created', config: { empresa_id: targetEmpresaId, empresa_nombre: empresaNombre, maquina_id: null, maquina_nombre: null, slides_config: null, slide_duration_ms: 16000 } };
+      return { id: result.insertId, uid, status: 'created', config: { empresa_id: targetEmpresaId, empresa_nombre: empresaNombre, maquina_id: null, maquina_nombre: null, slide_duration_ms: 16000 } };
     }
   }
 
