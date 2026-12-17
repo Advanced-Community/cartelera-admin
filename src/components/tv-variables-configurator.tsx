@@ -1249,7 +1249,7 @@ export function TvVariablesConfigurator() {
 
     try {
 
-      const res = await fetch(`${API_BASE_URL}/mantenimiento/mqtt-topics?empresa_id=${EMPRESA_MANTENIMIENTO}&estado=nuevo`, { headers: authHeaders() });
+      const res = await fetch(`${API_BASE_URL}/mantenimiento/mqtt-topics?empresa_id=${EMPRESA_MANTENIMIENTO}`, { headers: authHeaders() });
 
       const json = await res.json();
 
@@ -1327,14 +1327,14 @@ export function TvVariablesConfigurator() {
 
   useEffect(() => {
 
+    if (!catalogo) return;
+
     const tv = tvs.find((item) => String(item.id) === tvId);
 
-    if (!tv || !catalogo) return;
-
-    const parsed = parseConfig(tv.slides_config);
+    const parsed = parseConfig(tv?.slides_config);
 
     const originalScreens = parsed.screens || [];
-    const requiereMigracion = originalScreens.some(
+    const requiereMigracion = !!tv && originalScreens.some(
       (screen) => screen.id?.startsWith("screen-") && screen.layout === "grid2" && !screen.theme
     );
     const screens = originalScreens.map((screen) =>
@@ -1343,7 +1343,7 @@ export function TvVariablesConfigurator() {
         : screen
     );
 
-    setConfig({ ...parsed, screens, slide_duration_ms: tv.slide_duration_ms || 16000 });
+    setConfig({ ...parsed, screens, slide_duration_ms: tv?.slide_duration_ms || 16000 });
 
     setRows(buildRows(parsed, catalogo));
 
@@ -2342,6 +2342,8 @@ export function TvVariablesConfigurator() {
 
             >
 
+              <option value="">Sin TV (solo vista)</option>
+
               {tvs.map((tv) => (
 
                 <option key={tv.id} value={tv.id}>
@@ -2434,9 +2436,9 @@ export function TvVariablesConfigurator() {
 
           <div>
 
-            <p className="text-[10px] font-black uppercase tracking-widest text-foreground">Topics MQTT detectados (pendientes)</p>
+            <p className="text-[10px] font-black uppercase tracking-widest text-foreground">Topics MQTT detectados</p>
 
-            <p className="text-[10px] text-muted-foreground">Topics no mapeados en bandeja. Al activarlos salen de aquí y aparecen en la lista de variables.</p>
+            <p className="text-[10px] text-muted-foreground">Todos los topics del broker con su estado. Los activos también aparecen en la lista de variables.</p>
 
           </div>
 
