@@ -8,7 +8,9 @@ const getApiBaseUrl = () => {
     if (envUrl) return envUrl.replace(/\/$/, '');
 
     if (typeof window !== "undefined") {
-        const { protocol, hostname } = window.location;
+        const { hostname } = window.location;
+        if (hostname === "cartelera.electrogaman.com") return "https://api-cartelera.electrogaman.com";
+        const { protocol } = window.location;
         return `${protocol}//${hostname}:8000`;
     }
 

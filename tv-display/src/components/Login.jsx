@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
+import { API_BASE_URL } from '../config/api-config';
 
 export default function Login({ onLoginSuccess }) {
   const [email, setEmail] = useState('');
@@ -7,7 +8,7 @@ export default function Login({ onLoginSuccess }) {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const API = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+  const API = API_BASE_URL;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -30,7 +31,7 @@ export default function Login({ onLoginSuccess }) {
       } else {
         setError(data.message || 'Credenciales inválidas');
       }
-    } catch (err) {
+    } catch {
       setError('Error de conexión con el servidor');
     } finally {
       setLoading(false);
